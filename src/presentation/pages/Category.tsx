@@ -39,15 +39,16 @@ const Category = () => {
   
   const categoryInfo = slug ? categoryMap[slug] : null;
   
-  const { data: movies, isLoading, error } = useQuery({
+  const { data: movies = [], isLoading, error } = useQuery({
     queryKey: ['category', slug],
-    queryFn: async () => {
+    queryFn: async (): Promise<Movie[]> => {
       if (!categoryInfo) return [];
       if (categoryInfo.type === 'type') {
-        return repository.fetchMoviesByType(categoryInfo.apiSlug);
+        const result = await repository.fetchMoviesByType(categoryInfo.apiSlug);
+        return Array.isArray(result) ? result : [];
       }
       const result = await repository.fetchMoviesByCategory(categoryInfo.apiSlug);
-      return result.items;
+      return Array.isArray(result?.items) ? result.items : [];
     },
     enabled: !!categoryInfo,
   });
