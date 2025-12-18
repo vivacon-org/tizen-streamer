@@ -154,64 +154,45 @@ const Category = () => {
                   onClick={() => navigate(`/movie/${movie.slug}`)}
                   onKeyDown={(e) => e.key === 'Enter' && navigate(`/movie/${movie.slug}`)}
                 >
-                  {/* Rainbow border container */}
-                  <div className="relative p-[2px] rounded-xl overflow-hidden mb-3 group-hover:animate-none group-focus:animate-none">
-                    {/* Animated rainbow border */}
-                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity duration-300 rounded-xl overflow-hidden">
-                      <div 
-                        className="absolute inset-[-100%] animate-[spin_3s_linear_infinite]"
-                        style={{
-                          background: 'conic-gradient(from 0deg, #ff0000, #ff8000, #ffff00, #00ff00, #00ffff, #0080ff, #8000ff, #ff0080, #ff0000)',
-                        }}
-                      />
+                  <div className="relative aspect-[2/3] rounded-lg overflow-hidden bg-muted mb-2 ring-2 ring-transparent group-hover:ring-violet-500 group-focus:ring-violet-500 transition-all duration-200 group-hover:scale-105 group-focus:scale-105">
+                    <img
+                      src={getImageUrl(movie)}
+                      alt={movie.name}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                    
+                    {/* Simple overlay */}
+                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity duration-200 flex items-center justify-center">
+                      <Play className="w-12 h-12 text-white" fill="white" />
                     </div>
-                    
-                    {/* Inner content */}
-                    <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-muted">
-                      <img
-                        src={getImageUrl(movie)}
-                        alt={movie.name}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                        loading="lazy"
-                      />
-                    
-                      {/* Gradient overlay on hover */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-all duration-500" />
-                      
-                      {/* Play button */}
-                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-all duration-300">
-                        <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center border border-white/30 transform scale-50 group-hover:scale-100 transition-transform duration-500">
-                          <Play className="w-8 h-8 text-white ml-1" fill="white" />
-                        </div>
+
+                    {/* Quality Badge */}
+                    {movie.quality && (
+                      <div className="absolute top-2 left-2 bg-primary text-primary-foreground text-xs font-bold px-2 py-0.5 rounded">
+                        {movie.quality}
                       </div>
+                    )}
 
-                      {/* Quality Badge */}
-                      {movie.quality && (
-                        <div className="absolute top-3 left-3 bg-gradient-to-r from-violet-600 to-purple-600 text-white text-xs font-bold px-2.5 py-1 rounded-md shadow-lg">
-                          {movie.quality}
-                        </div>
-                      )}
-
-                      {/* Episode Badge */}
-                      {movie.episode_current && (
-                        <div className="absolute top-3 right-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold px-2.5 py-1 rounded-md shadow-lg">
-                          {movie.episode_current}
-                        </div>
-                      )}
-                    </div>
+                    {/* Episode Badge */}
+                    {movie.episode_current && (
+                      <div className="absolute top-2 right-2 bg-accent text-accent-foreground text-xs font-bold px-2 py-0.5 rounded">
+                        {movie.episode_current}
+                      </div>
+                    )}
                   </div>
                   
-                  <h3 className="text-sm font-medium text-foreground line-clamp-2 group-hover:text-violet-400 group-focus:text-violet-400 transition-colors duration-300">
+                  <h3 className="text-sm font-medium text-foreground line-clamp-2 group-hover:text-primary group-focus:text-primary transition-colors">
                     {movie.name}
                   </h3>
                   
-                  <div className="flex items-center gap-2 mt-1.5">
+                  <div className="flex items-center gap-2 mt-1">
                     {movie.year && (
                       <span className="text-xs text-muted-foreground">{movie.year}</span>
                     )}
                     {movie.tmdb?.vote_average && movie.tmdb.vote_average > 0 && (
                       <div className="flex items-center gap-1">
-                        <Star className="w-3 h-3 text-amber-400" fill="currentColor" />
+                        <Star className="w-3 h-3 text-yellow-500" fill="currentColor" />
                         <span className="text-xs text-muted-foreground">
                           {movie.tmdb.vote_average.toFixed(1)}
                         </span>
