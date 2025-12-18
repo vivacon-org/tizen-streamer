@@ -154,37 +154,51 @@ const Category = () => {
                   onClick={() => navigate(`/movie/${movie.slug}`)}
                   onKeyDown={(e) => e.key === 'Enter' && navigate(`/movie/${movie.slug}`)}
                 >
-                  <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-muted mb-3 transition-all duration-500 ease-out group-hover:scale-[1.02] group-focus:scale-[1.02] group-hover:shadow-[0_0_30px_rgba(139,92,246,0.4)] group-focus:shadow-[0_0_30px_rgba(139,92,246,0.4)]">
-                    <img
-                      src={getImageUrl(movie)}
-                      alt={movie.name}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                      loading="lazy"
-                    />
-                    
-                    {/* Gradient overlay on hover */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-violet-900/90 via-violet-900/20 to-transparent opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-all duration-500" />
-                    
-                    {/* Play button */}
-                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-all duration-300">
-                      <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center border border-white/30 transform scale-50 group-hover:scale-100 transition-transform duration-500">
-                        <Play className="w-8 h-8 text-white ml-1" fill="white" />
-                      </div>
+                  {/* Rainbow border container */}
+                  <div className="relative p-[2px] rounded-xl overflow-hidden mb-3 group-hover:animate-none group-focus:animate-none">
+                    {/* Animated rainbow border */}
+                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity duration-300 rounded-xl overflow-hidden">
+                      <div 
+                        className="absolute inset-[-100%] animate-[spin_3s_linear_infinite]"
+                        style={{
+                          background: 'conic-gradient(from 0deg, #ff0000, #ff8000, #ffff00, #00ff00, #00ffff, #0080ff, #8000ff, #ff0080, #ff0000)',
+                        }}
+                      />
                     </div>
-
-                    {/* Quality Badge */}
-                    {movie.quality && (
-                      <div className="absolute top-3 left-3 bg-gradient-to-r from-violet-600 to-purple-600 text-white text-xs font-bold px-2.5 py-1 rounded-md shadow-lg">
-                        {movie.quality}
+                    
+                    {/* Inner content */}
+                    <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-muted">
+                      <img
+                        src={getImageUrl(movie)}
+                        alt={movie.name}
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                        loading="lazy"
+                      />
+                    
+                      {/* Gradient overlay on hover */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-all duration-500" />
+                      
+                      {/* Play button */}
+                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-all duration-300">
+                        <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center border border-white/30 transform scale-50 group-hover:scale-100 transition-transform duration-500">
+                          <Play className="w-8 h-8 text-white ml-1" fill="white" />
+                        </div>
                       </div>
-                    )}
 
-                    {/* Episode Badge */}
-                    {movie.episode_current && (
-                      <div className="absolute top-3 right-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold px-2.5 py-1 rounded-md shadow-lg">
-                        {movie.episode_current}
-                      </div>
-                    )}
+                      {/* Quality Badge */}
+                      {movie.quality && (
+                        <div className="absolute top-3 left-3 bg-gradient-to-r from-violet-600 to-purple-600 text-white text-xs font-bold px-2.5 py-1 rounded-md shadow-lg">
+                          {movie.quality}
+                        </div>
+                      )}
+
+                      {/* Episode Badge */}
+                      {movie.episode_current && (
+                        <div className="absolute top-3 right-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold px-2.5 py-1 rounded-md shadow-lg">
+                          {movie.episode_current}
+                        </div>
+                      )}
+                    </div>
                   </div>
                   
                   <h3 className="text-sm font-medium text-foreground line-clamp-2 group-hover:text-violet-400 group-focus:text-violet-400 transition-colors duration-300">
