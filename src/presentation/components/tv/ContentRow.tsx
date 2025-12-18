@@ -9,6 +9,7 @@ interface ContentRowProps {
   movies: Movie[];
   onMovieSelect?: (movie: Movie) => void;
   onTrailerPlay?: (movie: Movie) => void;
+  onTitleClick?: () => void;
 }
 
 // Throttle function for scroll events
@@ -28,6 +29,7 @@ export const ContentRow = memo(function ContentRow({
   movies, 
   onMovieSelect,
   onTrailerPlay,
+  onTitleClick,
 }: ContentRowProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -119,7 +121,17 @@ export const ContentRow = memo(function ContentRow({
 
   return (
     <div className="content-row-container">
-      <h2 className="content-row-title">{title}</h2>
+      {onTitleClick ? (
+        <button 
+          onClick={onTitleClick}
+          className="content-row-title hover:text-primary transition-colors cursor-pointer flex items-center gap-2 group"
+        >
+          {title}
+          <span className="text-sm text-muted-foreground group-hover:text-primary transition-colors">→</span>
+        </button>
+      ) : (
+        <h2 className="content-row-title">{title}</h2>
+      )}
       
       {/* Scroll Buttons - simplified */}
       {canScrollLeft && (

@@ -229,6 +229,7 @@ const Index = () => {
             movies={actionMovies.items}
             onMovieSelect={handleMovieSelect}
             onTrailerPlay={handleTrailerPlay}
+            onTitleClick={() => navigate('/category/hanh-dong')}
           />
         )}
 
@@ -238,6 +239,7 @@ const Index = () => {
             movies={seriesMovies.items}
             onMovieSelect={handleMovieSelect}
             onTrailerPlay={handleTrailerPlay}
+            onTitleClick={() => navigate('/type/phim-bo')}
           />
         )}
 
@@ -247,6 +249,7 @@ const Index = () => {
             movies={horrorMovies.items}
             onMovieSelect={handleMovieSelect}
             onTrailerPlay={handleTrailerPlay}
+            onTitleClick={() => navigate('/category/kinh-di')}
           />
         )}
 
@@ -256,6 +259,7 @@ const Index = () => {
             movies={dubbedMovies.items}
             onMovieSelect={handleMovieSelect}
             onTrailerPlay={handleTrailerPlay}
+            onTitleClick={() => navigate('/type/phim-long-tieng')}
           />
         )}
 
@@ -265,6 +269,7 @@ const Index = () => {
             movies={narratedMovies.items}
             onMovieSelect={handleMovieSelect}
             onTrailerPlay={handleTrailerPlay}
+            onTitleClick={() => navigate('/type/phim-thuyet-minh')}
           />
         )}
       </main>
