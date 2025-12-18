@@ -30,7 +30,13 @@
     "watchNow": "Xem Phim Ngay",
     "episodeList": "Danh sách tập",
     "episodes": "tập",
-    "completed": "Hoàn thành"
+    "completed": "Hoàn thành",
+    "ongoing": "Đang chiếu",
+    "episode": "Tập",
+    "minPerEp": "phút/tập",
+    "vietsub": "Vietsub",
+    "thuyetMinh": "Thuyết Minh",
+    "fullHD": "Full HD"
   },
   "watch": {
     "backToDetail": "Quay lại chi tiết",
