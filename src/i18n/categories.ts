@@ -67,8 +67,9 @@ export const categoryTranslations: Record<string, { en: string; vi: string }> = 
   'hoat-hinh': { en: 'Animation', vi: 'Hoạt Hình' },
   'tv-shows': { en: 'TV Shows', vi: 'TV Shows' },
   
-  // Special categories
-  'long-tieng': { en: 'Dubbed Films', vi: 'Phim Lồng Tiếng' },
+  // Audio types
+  'phim-long-tieng': { en: 'Dubbed (Lồng Tiếng)', vi: 'Phim Lồng Tiếng' },
+  'phim-thuyet-minh': { en: 'Narrated (Thuyết Minh)', vi: 'Phim Thuyết Minh' },
 };
 
 export function getLocalizedCategory(slug: string, lang: string): string {

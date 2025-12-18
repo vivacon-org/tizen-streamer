@@ -3,7 +3,7 @@ import { memo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Grid3X3, Globe, Film, Tv } from 'lucide-react';
+import { ArrowLeft, Grid3X3, Globe, Film, Tv, Mic, MessageSquare } from 'lucide-react';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
 import { useRemoteNavigation, useLocalizedMovie } from '@/presentation/hooks';
 import { POPULAR_CATEGORIES, POPULAR_COUNTRIES } from '@/domain/repositories/IMovieRepository';
@@ -32,9 +32,15 @@ const CategoryCard = memo(({
 
 CategoryCard.displayName = 'CategoryCard';
 
+// Audio type categories
+const AUDIO_TYPES = [
+  { id: 'phim-long-tieng', name: 'Phim Lồng Tiếng', nameEn: 'Dubbed (Lồng Tiếng)', slug: 'phim-long-tieng', icon: Mic },
+  { id: 'phim-thuyet-minh', name: 'Phim Thuyết Minh', nameEn: 'Narrated (Thuyết Minh)', slug: 'phim-thuyet-minh', icon: MessageSquare },
+];
+
 export default function Categories() {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { getCategoryName } = useLocalizedMovie();
   const repository = useMovieRepository();
 
@@ -62,6 +68,7 @@ export default function Categories() {
 
   // Combine API categories with popular ones
   const allCategories = apiCategories || POPULAR_CATEGORIES;
+  const isEnglish = i18n.language.startsWith('en');
 
   return (
     <div className="min-h-screen bg-background">
@@ -108,6 +115,25 @@ export default function Categories() {
               icon={Tv}
               onClick={handleTypeClick}
             />
+          </div>
+        </section>
+
+        {/* Audio Types - Lồng Tiếng & Thuyết Minh */}
+        <section className="mb-12">
+          <h2 className="text-tv-xl font-semibold mb-6 flex items-center gap-2">
+            <Mic className="w-6 h-6" />
+            {t('categories.byAudio')}
+          </h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {AUDIO_TYPES.map((audio) => (
+              <CategoryCard
+                key={audio.id}
+                name={isEnglish ? audio.nameEn : audio.name}
+                slug={audio.slug}
+                icon={audio.icon}
+                onClick={handleTypeClick}
+              />
+            ))}
           </div>
         </section>
 
