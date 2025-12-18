@@ -119,6 +119,12 @@ const Index = () => {
     ...queryOptions,
   });
 
+  const { data: dubbedMovies } = useQuery({
+    queryKey: ['dubbedMovies'],
+    queryFn: () => repository.fetchDubbedMovies(1),
+    ...queryOptions,
+  });
+
   // Set hero movie once
   useEffect(() => {
     if (newMovies?.items?.[0] && !heroMovie) {
@@ -222,6 +228,15 @@ const Index = () => {
           <ContentRow 
             title={t('home.horror')} 
             movies={horrorMovies.items}
+            onMovieSelect={handleMovieSelect}
+            onTrailerPlay={handleTrailerPlay}
+          />
+        )}
+
+        {dubbedMovies?.items && (
+          <ContentRow 
+            title={t('home.dubbed')} 
+            movies={dubbedMovies.items}
             onMovieSelect={handleMovieSelect}
             onTrailerPlay={handleTrailerPlay}
           />
