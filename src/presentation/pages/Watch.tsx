@@ -308,7 +308,10 @@ export default function Watch() {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Bar */}
-        <div className="absolute top-0 left-0 right-0 p-6 bg-gradient-to-b from-black/90 to-transparent pointer-events-auto">
+        <div 
+          className="absolute top-0 left-0 right-0 p-6 bg-gradient-to-b from-black/90 to-transparent pointer-events-auto"
+          onClick={(e) => e.stopPropagation()}
+        >
           <div className="flex items-center gap-4">
             <button 
               onClick={(e) => { e.stopPropagation(); navigate(-1); }} 
@@ -316,7 +319,7 @@ export default function Watch() {
             >
               <ArrowLeft className="w-6 h-6" />
             </button>
-            <div className="flex-1">
+            <div className="flex-1" onClick={(e) => e.stopPropagation()}>
               <h1 className="text-tv-xl font-semibold">{data.movie.name}</h1>
               {currentEpisode && <p className="text-muted-foreground">{currentEpisode.name}</p>}
             </div>
@@ -365,7 +368,10 @@ export default function Watch() {
         )}
 
         {/* Bottom Bar */}
-        <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/90 to-transparent pointer-events-auto">
+        <div 
+          className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/90 to-transparent pointer-events-auto"
+          onClick={(e) => e.stopPropagation()}
+        >
           {/* Progress Bar */}
           {!useIframe && (
             <div 
