@@ -224,7 +224,7 @@ export default function MovieDetail() {
   }, [showTrailer]);
 
   useRemoteNavigation({
-    onBack: () => navigate(-1),
+    onBack: () => navigate('/'),
   });
 
   const handlePlayTrailer = useCallback(() => {
@@ -278,7 +278,7 @@ export default function MovieDetail() {
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <button
-            onClick={() => navigate(-1)}
+            onClick={() => navigate('/')}
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="w-6 h-6" />
