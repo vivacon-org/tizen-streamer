@@ -1,0 +1,74 @@
+{
+  "nav": {
+    "home": "Home",
+    "explore": "Explore",
+    "advancedSearch": "Advanced Search",
+    "search": "Search"
+  },
+  "footer": {
+    "navigate": "Navigate",
+    "select": "Select",
+    "search": "Search",
+    "back": "Back"
+  },
+  "home": {
+    "newMovies": "🔥 New Movies",
+    "action": "💥 Action",
+    "series": "📺 Hot Series",
+    "horror": "👻 Horror"
+  },
+  "detail": {
+    "back": "Go Back",
+    "unmute": "Unmute",
+    "mute": "Mute",
+    "watchTrailer": "Watch Trailer",
+    "trailerIn": "Trailer in {{seconds}}s",
+    "playingTrailer": "Playing Trailer",
+    "director": "Director",
+    "actors": "Actors",
+    "content": "Synopsis",
+    "watchNow": "Watch Now",
+    "episodeList": "Episodes",
+    "episodes": "episodes",
+    "completed": "Completed"
+  },
+  "watch": {
+    "backToDetail": "Back to Detail",
+    "server": "Server",
+    "episode": "Episode",
+    "prevEpisode": "Previous",
+    "nextEpisode": "Next",
+    "autoNext": "Auto Next",
+    "errorTitle": "Cannot play video",
+    "errorDesc": "This video is unavailable or failed to load",
+    "tryAgain": "Try Again"
+  },
+  "search": {
+    "title": "Advanced Search",
+    "keyword": "Keyword",
+    "placeholder": "Enter movie name...",
+    "category": "Category",
+    "country": "Country",
+    "year": "Year",
+    "searchBtn": "Search",
+    "clear": "Clear Filters",
+    "noResults": "No movies found",
+    "results": "results",
+    "loading": "Searching..."
+  },
+  "categories": {
+    "title": "Explore Movies",
+    "byType": "By Type",
+    "byGenre": "By Genre",
+    "byCountry": "By Country",
+    "singleMovie": "Movies",
+    "series": "TV Series",
+    "anime": "Anime"
+  },
+  "common": {
+    "all": "All",
+    "loading": "Loading...",
+    "error": "Something went wrong",
+    "noData": "No data available"
+  }
+}

@@ -1,5 +1,6 @@
 import { useState, useEffect, lazy, Suspense, memo, useCallback, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { HeroSection, ContentRow } from '@/presentation/components/tv';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
 import { Movie, MovieDetail } from '@/domain';
@@ -7,6 +8,7 @@ import { useRemoteNavigation } from '@/presentation/hooks';
 import { Search, Film, Grid3X3, Filter } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { config } from '@/config';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 
 // Lazy load search modal - not needed initially
 const SearchModal = lazy(() => 
@@ -21,6 +23,8 @@ const Header = memo(function Header({
   onSearch: () => void; 
   onNavigate: (path: string) => void;
 }) {
+  const { t } = useTranslation();
+  
   return (
     <header className="fixed top-0 left-0 right-0 z-50 px-12 py-6 bg-gradient-to-b from-background via-background/80 to-transparent">
       <div className="flex items-center justify-between">
@@ -28,31 +32,31 @@ const Header = memo(function Header({
           <Film className="w-10 h-10 text-primary" />
           <span className="text-3xl font-bold gradient-text">StreamTV</span>
         </div>
-        <nav className="flex items-center gap-10">
+        <nav className="flex items-center gap-8">
           <button className="text-xl font-medium hover:text-primary transition-colors">
-            Trang Chủ
+            {t('nav.home')}
           </button>
           <button 
             onClick={() => onNavigate('/categories')}
             className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
           >
             <Grid3X3 className="w-6 h-6" />
-            Khám Phá
+            {t('nav.explore')}
           </button>
           <button 
             onClick={() => onNavigate('/search')}
             className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
           >
             <Filter className="w-6 h-6" />
-            Tìm Nâng Cao
+            {t('nav.advancedSearch')}
           </button>
           <button 
             onClick={onSearch}
             className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
           >
             <Search className="w-6 h-6" />
-            <span className="text-base opacity-60">(Đỏ)</span>
           </button>
+          <LanguageSwitcher />
         </nav>
       </div>
     </header>
@@ -61,19 +65,22 @@ const Header = memo(function Header({
 
 // Memoized footer
 const Footer = memo(function Footer() {
+  const { t } = useTranslation();
+  
   return (
     <footer className="fixed bottom-0 left-0 right-0 px-12 py-5 bg-gradient-to-t from-background to-transparent">
       <div className="flex justify-center gap-10 text-base text-muted-foreground">
-        <span>◀▶ Di chuyển</span>
-        <span>⏎ Chọn</span>
-        <span>🔴 Tìm kiếm</span>
-        <span>⮌ Quay lại</span>
+        <span>◀▶ {t('footer.navigate')}</span>
+        <span>⏎ {t('footer.select')}</span>
+        <span>🔴 {t('footer.search')}</span>
+        <span>⮌ {t('footer.back')}</span>
       </div>
     </footer>
   );
 });
 
 const Index = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const repository = useMovieRepository();
   const [heroMovie, setHeroMovie] = useState<Movie | null>(null);
@@ -186,7 +193,7 @@ const Index = () => {
       <main className="-mt-20 relative z-10 pb-24 space-y-2">
         {newMovies?.items && (
           <ContentRow 
-            title="🔥 Phim Mới" 
+            title={t('home.newMovies')} 
             movies={newMovies.items} 
             onMovieSelect={handleMovieSelect}
             onTrailerPlay={handleTrailerPlay}
@@ -195,7 +202,7 @@ const Index = () => {
         
         {actionMovies?.items && (
           <ContentRow 
-            title="💥 Hành Động" 
+            title={t('home.action')} 
             movies={actionMovies.items}
             onMovieSelect={handleMovieSelect}
             onTrailerPlay={handleTrailerPlay}
@@ -204,7 +211,7 @@ const Index = () => {
 
         {seriesMovies?.items && (
           <ContentRow 
-            title="📺 Phim Bộ Hot" 
+            title={t('home.series')} 
             movies={seriesMovies.items}
             onMovieSelect={handleMovieSelect}
             onTrailerPlay={handleTrailerPlay}
@@ -213,7 +220,7 @@ const Index = () => {
 
         {horrorMovies?.items && (
           <ContentRow 
-            title="👻 Kinh Dị" 
+            title={t('home.horror')} 
             movies={horrorMovies.items}
             onMovieSelect={handleMovieSelect}
             onTrailerPlay={handleTrailerPlay}

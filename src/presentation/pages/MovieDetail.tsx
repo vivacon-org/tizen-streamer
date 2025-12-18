@@ -2,6 +2,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect, useRef, useCallback, memo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
 import { 
   Play, ArrowLeft, Star, Clock, Calendar, Users, 
@@ -20,6 +21,7 @@ const PosterSection = memo(function PosterSection({
   onStopTrailer,
   embedUrl,
   countdown,
+  t,
 }: {
   posterUrl: string;
   movieName: string;
@@ -29,6 +31,7 @@ const PosterSection = memo(function PosterSection({
   onStopTrailer: () => void;
   embedUrl: string | null;
   countdown: number;
+  t: (key: string, options?: Record<string, unknown>) => string;
 }) {
   const [isHovered, setIsHovered] = useState(false);
   const hasTrailer = !!trailerUrl;
@@ -143,8 +146,8 @@ const PosterSection = memo(function PosterSection({
                 <Video className="w-5 h-5 text-primary" />
                 <span className="font-medium">
                   {showCountdown 
-                    ? `Trailer trong ${Math.ceil(countdown / 1000)}s`
-                    : 'Xem Trailer'
+                    ? t('detail.trailerIn', { seconds: Math.ceil(countdown / 1000) })
+                    : t('detail.watchTrailer')
                   }
                 </span>
               </div>
@@ -166,7 +169,7 @@ const PosterSection = memo(function PosterSection({
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
             <span className="relative inline-flex rounded-full h-3 w-3 bg-primary" />
           </span>
-          <span className="text-sm font-medium">Đang phát Trailer</span>
+          <span className="text-sm font-medium">{t('detail.playingTrailer')}</span>
         </div>
       )}
     </div>
@@ -176,6 +179,7 @@ const PosterSection = memo(function PosterSection({
 export default function MovieDetail() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const repository = useMovieRepository();
   const [showTrailer, setShowTrailer] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
@@ -277,7 +281,7 @@ export default function MovieDetail() {
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="w-6 h-6" />
-            Quay lại
+            {t('detail.back')}
           </button>
           {showTrailer && (
             <button
@@ -285,7 +289,7 @@ export default function MovieDetail() {
               className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
             >
               {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-              {isMuted ? 'Bật tiếng' : 'Tắt tiếng'}
+              {isMuted ? t('detail.unmute') : t('detail.mute')}
             </button>
           )}
         </div>
@@ -301,6 +305,7 @@ export default function MovieDetail() {
             onStopTrailer={handleStopTrailer}
             embedUrl={embedUrl}
             countdown={countdown}
+            t={t}
           />
 
           {/* Info */}
@@ -337,7 +342,7 @@ export default function MovieDetail() {
               )}
               {movie.status && (
                 <span className={`category-badge ${movie.status === 'completed' ? 'bg-green-500/20 text-green-400' : ''}`}>
-                  {movie.status === 'completed' ? 'Hoàn thành' : movie.status}
+                  {movie.status === 'completed' ? t('detail.completed') : movie.status}
                 </span>
               )}
             </div>
@@ -383,7 +388,7 @@ export default function MovieDetail() {
               <div className="flex items-start gap-2 mb-4">
                 <Video className="w-5 h-5 text-muted-foreground mt-0.5" />
                 <div>
-                  <span className="text-muted-foreground">Đạo diễn: </span>
+                  <span className="text-muted-foreground">{t('detail.director')}: </span>
                   <span>{movie.director.filter(Boolean).join(', ')}</span>
                 </div>
               </div>
@@ -394,7 +399,7 @@ export default function MovieDetail() {
               <div className="flex items-start gap-2 mb-6">
                 <Users className="w-5 h-5 text-muted-foreground mt-0.5" />
                 <div>
-                  <span className="text-muted-foreground">Diễn viên: </span>
+                  <span className="text-muted-foreground">{t('detail.actors')}: </span>
                   <span className="line-clamp-2">{movie.actor.filter(Boolean).join(', ')}</span>
                 </div>
               </div>
@@ -403,7 +408,7 @@ export default function MovieDetail() {
             {/* Description */}
             {cleanContent && (
               <div className="mb-8">
-                <h3 className="text-tv-lg font-semibold mb-3">Nội dung phim</h3>
+                <h3 className="text-tv-lg font-semibold mb-3">{t('detail.content')}</h3>
                 <p className="text-tv-base text-muted-foreground leading-relaxed">
                   {cleanContent}
                 </p>
@@ -417,7 +422,7 @@ export default function MovieDetail() {
                 className="btn-tv-primary flex items-center gap-3 text-xl px-10 py-5"
               >
                 <Play className="w-7 h-7" fill="currentColor" />
-                Xem Phim Ngay
+                {t('detail.watchNow')}
               </button>
             </div>
 
@@ -425,7 +430,7 @@ export default function MovieDetail() {
             {episodes.length > 0 && (
               <div>
                 <h3 className="text-tv-lg font-semibold mb-4">
-                  Danh sách tập ({episodes[0].server_data.length} tập)
+                  {t('detail.episodeList')} ({episodes[0].server_data.length} {t('detail.episodes')})
                 </h3>
                 {episodes.map((server, serverIdx) => (
                   <div key={serverIdx} className="mb-4">
