@@ -273,7 +273,6 @@ export default function Watch() {
       ref={containerRef}
       className="min-h-screen bg-black relative"
       onMouseMove={() => setShowControls(true)}
-      onClick={() => !useIframe && togglePlay()}
     >
       {/* Video Player */}
       {useIframe ? (
@@ -284,12 +283,18 @@ export default function Watch() {
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         />
       ) : (
-        <video
-          ref={videoRef}
-          className="w-full h-screen object-contain bg-black"
-          playsInline
-          onClick={(e) => e.stopPropagation()}
-        />
+        <>
+          <video
+            ref={videoRef}
+            className="w-full h-screen object-contain bg-black"
+            playsInline
+          />
+          {/* Click area for play/pause - behind controls */}
+          <div 
+            className="absolute inset-0 z-10 cursor-pointer"
+            onClick={togglePlay}
+          />
+        </>
       )}
 
       {/* Loading Overlay */}
