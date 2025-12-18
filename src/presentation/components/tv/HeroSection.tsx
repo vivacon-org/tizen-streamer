@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Movie } from '@/domain/entities';
 import { movieRepository } from '@/infrastructure/api';
 import { Play, Info } from 'lucide-react';
@@ -5,71 +6,71 @@ import { useNavigate } from 'react-router-dom';
 
 interface HeroSectionProps {
   movie: Movie | null;
-  onPlay?: () => void;
-  onInfo?: () => void;
 }
 
-export function HeroSection({ movie, onPlay, onInfo }: HeroSectionProps) {
+export const HeroSection = memo(function HeroSection({ movie }: HeroSectionProps) {
   const navigate = useNavigate();
   
   if (!movie) {
     return (
-      <div className="relative h-[75vh] bg-muted">
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-        </div>
+      <div className="hero-loading">
+        <div className="hero-spinner" />
       </div>
     );
   }
 
+  // Use thumb_url for hero - usually wider aspect ratio
+  const imageUrl = movie.thumb_url || movie.poster_url;
+  const optimizedUrl = movieRepository.getImageUrl(imageUrl);
+
   return (
-    <div className="relative h-[75vh] overflow-hidden">
-      {/* Background Image */}
-      <div className="absolute inset-0">
+    <div className="hero-container">
+      {/* Background Image - no blur for performance */}
+      <div className="hero-bg">
         <img
-          src={movieRepository.getImageUrl(movie.thumb_url || movie.poster_url)}
-          alt={movie.name}
-          className="w-full h-full object-cover"
+          src={optimizedUrl}
+          alt=""
+          className="hero-bg-image"
+          loading="eager"
+          decoding="async"
         />
-        <div className="hero-gradient absolute inset-0" />
-        <div className="hero-bottom-gradient absolute inset-x-0 bottom-0 h-1/2" />
+        <div className="hero-gradient-overlay" />
+        <div className="hero-bottom-overlay" />
       </div>
 
       {/* Content */}
-      <div className="absolute inset-0 flex items-end pb-24 px-tv-gutter">
-        <div className="max-w-2xl animate-slide-up">
-          <h1 className="text-tv-5xl font-bold mb-2 drop-shadow-lg">{movie.name}</h1>
-          <p className="text-tv-lg text-muted-foreground mb-3">{movie.origin_name}</p>
-          
-          <div className="flex items-center gap-3 mb-6">
-            <span className="quality-badge">{movie.quality || 'HD'}</span>
-            <span className="text-muted-foreground">{movie.year}</span>
-            {movie.episode_current && (
-              <span className="text-primary font-medium">{movie.episode_current}</span>
-            )}
-            {movie.category?.slice(0, 3).map(cat => (
-              <span key={cat.id} className="category-badge">{cat.name}</span>
-            ))}
-          </div>
+      <div className="hero-content">
+        <h1 className="hero-title">{movie.name}</h1>
+        <p className="hero-subtitle">{movie.origin_name}</p>
+        
+        <div className="hero-meta">
+          <span className="movie-quality">{movie.quality || 'HD'}</span>
+          <span className="hero-year">{movie.year}</span>
+          {movie.episode_current && (
+            <span className="hero-episode">{movie.episode_current}</span>
+          )}
+          {movie.category?.slice(0, 3).map(cat => (
+            <span key={cat.id} className="hero-category">{cat.name}</span>
+          ))}
+        </div>
 
-          <div className="flex gap-4">
-            <button
-              className="btn-tv-primary flex items-center gap-2 group"
-              onClick={() => navigate(`/watch/${movie.slug}`)}
-            >
-              <Play className="w-5 h-5 group-hover:scale-110 transition-transform" fill="currentColor" />
-              Xem Phim
-            </button>
-            <button
-              className="btn-tv-secondary flex items-center gap-2"
-              onClick={() => navigate(`/movie/${movie.slug}`)}
-            >
-              <Info className="w-5 h-5" />
-              Chi Tiết
-            </button>
-          </div>
+        <div className="hero-actions">
+          <button
+            className="btn-hero-primary"
+            onClick={() => navigate(`/watch/${movie.slug}`)}
+          >
+            <Play className="w-5 h-5" fill="currentColor" />
+            Xem Phim
+          </button>
+          <button
+            className="btn-hero-secondary"
+            onClick={() => navigate(`/movie/${movie.slug}`)}
+          >
+            <Info className="w-5 h-5" />
+            Chi Tiết
+          </button>
         </div>
       </div>
     </div>
   );
-}
+});

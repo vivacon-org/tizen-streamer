@@ -1,0 +1,80 @@
+import { memo, useCallback } from 'react';
+import { Movie } from '@/domain/entities';
+import { movieRepository } from '@/infrastructure/api';
+import { useNavigate } from 'react-router-dom';
+
+interface MovieCardProps {
+  movie: Movie;
+  isFocused: boolean;
+  onFocus: () => void;
+  onBlur: () => void;
+  onSelect: () => void;
+}
+
+// Memoized movie card - only re-renders when props change
+export const MovieCard = memo(function MovieCard({ 
+  movie, 
+  isFocused, 
+  onFocus, 
+  onBlur, 
+  onSelect 
+}: MovieCardProps) {
+  const navigate = useNavigate();
+  
+  const handleClick = useCallback(() => {
+    onSelect();
+    navigate(`/movie/${movie.slug}`);
+  }, [movie.slug, navigate, onSelect]);
+
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleClick();
+    }
+  }, [handleClick]);
+
+  // Use thumb_url for smaller images (better performance)
+  const imageUrl = movie.thumb_url || movie.poster_url;
+  const optimizedUrl = movieRepository.getImageUrl(imageUrl);
+
+  return (
+    <div
+      className={`movie-card-optimized ${isFocused ? 'focused' : ''}`}
+      onClick={handleClick}
+      onMouseEnter={onFocus}
+      onMouseLeave={onBlur}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      onKeyDown={handleKeyDown}
+      tabIndex={0}
+      role="button"
+      aria-label={movie.name}
+    >
+      <img
+        src={optimizedUrl}
+        alt=""
+        className="movie-card-img"
+        loading="lazy"
+        decoding="async"
+        onError={(e) => {
+          (e.target as HTMLImageElement).src = '/placeholder.svg';
+        }}
+      />
+      
+      {/* Simplified overlay - no blur, minimal DOM */}
+      <div className="movie-card-info">
+        <span className="movie-quality">{movie.quality || 'HD'}</span>
+        <h3 className="movie-title">{movie.name}</h3>
+        <span className="movie-year">{movie.year}</span>
+        {movie.episode_current && (
+          <span className="movie-episode">{movie.episode_current}</span>
+        )}
+      </div>
+    </div>
+  );
+}, (prevProps, nextProps) => {
+  // Custom comparison - only re-render if these change
+  return (
+    prevProps.movie._id === nextProps.movie._id &&
+    prevProps.isFocused === nextProps.isFocused
+  );
+});

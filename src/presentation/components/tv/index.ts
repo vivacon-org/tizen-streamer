@@ -1,4 +1,5 @@
-// TV-specific components
-export * from './ContentRow';
-export * from './HeroSection';
-export * from './SearchModal';
+// TV-specific components - optimized for weak hardware
+export { ContentRow } from './ContentRow';
+export { HeroSection } from './HeroSection';
+export { SearchModal } from './SearchModal';
+export { MovieCard } from './MovieCard';
