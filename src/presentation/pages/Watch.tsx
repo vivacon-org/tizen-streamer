@@ -175,7 +175,7 @@ export default function Watch() {
     }
   }, [duration, useIframe]);
 
-  // Remote navigation
+  // Remote navigation with long-press support
   useRemoteNavigation({
     onBack: () => {
       if (showEpisodeList) {
@@ -201,6 +201,15 @@ export default function Watch() {
         setShowEpisodeList(true);
       }
     },
+    onLongPress: (dir, isHolding) => {
+      if (!videoRef.current || useIframe || showEpisodeList) return;
+      setShowControls(true);
+      if (isHolding) {
+        // Fast seek: 5 seconds per tick while holding
+        const seekAmount = dir === 'right' ? 5 : -5;
+        videoRef.current.currentTime = Math.max(0, Math.min(duration, videoRef.current.currentTime + seekAmount));
+      }
+    },
     onColorKey: (color) => {
       if (color === 'blue') {
         setShowEpisodeList(!showEpisodeList);
@@ -215,6 +224,7 @@ export default function Watch() {
         togglePlay();
       }
     },
+    onPlayPause: togglePlay,
   });
 
   const toggleFullscreen = () => {
