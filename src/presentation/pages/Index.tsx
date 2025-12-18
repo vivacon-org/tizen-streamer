@@ -1,10 +1,10 @@
 import { useState, useEffect, lazy, Suspense, memo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { HeroSection, ContentRow } from '@/presentation/components/tv';
-import { movieRepository } from '@/infrastructure/api';
+import { useMovieRepository } from '@/presentation/context/ProviderContext';
 import { Movie } from '@/domain';
 import { useRemoteNavigation } from '@/presentation/hooks';
-import { Search, Film } from 'lucide-react';
+import { Search, Film, Grid3X3, Filter } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 // Lazy load search modal - not needed initially
@@ -32,16 +32,18 @@ const Header = memo(function Header({
             Trang Chủ
           </button>
           <button 
-            onClick={() => onNavigate('/category/phim-le')}
-            className="text-lg text-muted-foreground hover:text-foreground transition-colors"
+            onClick={() => onNavigate('/categories')}
+            className="text-lg text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
           >
-            Phim Lẻ
+            <Grid3X3 className="w-5 h-5" />
+            Khám Phá
           </button>
           <button 
-            onClick={() => onNavigate('/category/phim-bo')}
-            className="text-lg text-muted-foreground hover:text-foreground transition-colors"
+            onClick={() => onNavigate('/search')}
+            className="text-lg text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
           >
-            Phim Bộ
+            <Filter className="w-5 h-5" />
+            Tìm Nâng Cao
           </button>
           <button 
             onClick={onSearch}
@@ -72,6 +74,7 @@ const Footer = memo(function Footer() {
 
 const Index = () => {
   const navigate = useNavigate();
+  const repository = useMovieRepository();
   const [heroMovie, setHeroMovie] = useState<Movie | null>(null);
   const [showSearch, setShowSearch] = useState(false);
 
@@ -80,31 +83,31 @@ const Index = () => {
 
   const { data: newMovies } = useQuery({
     queryKey: ['newMovies'],
-    queryFn: () => movieRepository.fetchNewMovies(1),
+    queryFn: () => repository.fetchNewMovies(1),
     ...queryOptions,
   });
 
   const { data: seriesMovies } = useQuery({
     queryKey: ['seriesMovies'],
-    queryFn: () => movieRepository.fetchSeriesMovies(1),
+    queryFn: () => repository.fetchSeriesMovies(1),
     ...queryOptions,
   });
 
   const { data: actionMovies } = useQuery({
     queryKey: ['category', 'hanh-dong'],
-    queryFn: () => movieRepository.fetchMoviesByCategory('hanh-dong', 1),
+    queryFn: () => repository.fetchMoviesByCategory('hanh-dong', 1),
     ...queryOptions,
   });
 
   const { data: horrorMovies } = useQuery({
     queryKey: ['category', 'kinh-di'],
-    queryFn: () => movieRepository.fetchMoviesByCategory('kinh-di', 1),
+    queryFn: () => repository.fetchMoviesByCategory('kinh-di', 1),
     ...queryOptions,
   });
 
   const { data: romanceMovies } = useQuery({
     queryKey: ['category', 'tinh-cam'],
-    queryFn: () => movieRepository.fetchMoviesByCategory('tinh-cam', 1),
+    queryFn: () => repository.fetchMoviesByCategory('tinh-cam', 1),
     ...queryOptions,
   });
 

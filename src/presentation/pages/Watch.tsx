@@ -1,6 +1,6 @@
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { movieRepository } from '@/infrastructure/api';
+import { useMovieRepository } from '@/presentation/context/ProviderContext';
 import { ArrowLeft, Maximize, SkipBack, SkipForward, Loader2, List, X } from 'lucide-react';
 import { useRemoteNavigation } from '@/presentation/hooks';
 import { useState, useRef, useEffect } from 'react';
@@ -9,6 +9,7 @@ export default function Watch() {
   const { slug } = useParams<{ slug: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const repository = useMovieRepository();
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   
@@ -20,7 +21,7 @@ export default function Watch() {
 
   const { data, isLoading: isDataLoading } = useQuery({
     queryKey: ['movie', slug],
-    queryFn: () => movieRepository.fetchMovieDetail(slug!),
+    queryFn: () => repository.fetchMovieDetail(slug!),
     enabled: !!slug,
   });
 
@@ -223,7 +224,7 @@ export default function Watch() {
           {/* Poster */}
           <div className="flex gap-4 mb-6">
             <img 
-              src={movieRepository.getImageUrl(data.movie.poster_url)} 
+              src={repository.getImageUrl(data.movie.poster_url)} 
               alt={data.movie.name}
               className="w-24 h-36 object-cover rounded-lg"
             />
