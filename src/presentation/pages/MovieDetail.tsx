@@ -180,7 +180,7 @@ export default function MovieDetail() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { getMovieName, getSecondaryName, getCategoryName } = useLocalizedMovie();
+  const { getMovieName, getSecondaryName, getCategoryName, getEpisodeName, getLangLabel, getTimeLabel, getStatusLabel } = useLocalizedMovie();
   const repository = useMovieRepository();
   const [showTrailer, setShowTrailer] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
@@ -320,14 +320,14 @@ export default function MovieDetail() {
                 <span className="quality-badge text-base">{movie.quality}</span>
               )}
               {movie.lang && (
-                <span className="category-badge">{movie.lang}</span>
+                <span className="category-badge">{getLangLabel(movie.lang)}</span>
               )}
               <span className="category-badge flex items-center gap-1">
                 <Calendar className="w-4 h-4" /> {movie.year}
               </span>
               {movie.time && (
                 <span className="category-badge flex items-center gap-1">
-                  <Clock className="w-4 h-4" /> {movie.time}
+                  <Clock className="w-4 h-4" /> {getTimeLabel(movie.time)}
                 </span>
               )}
               {movie.tmdb?.vote_average && movie.tmdb.vote_average > 0 && (
@@ -343,7 +343,7 @@ export default function MovieDetail() {
               )}
               {movie.status && (
                 <span className={`category-badge ${movie.status === 'completed' ? 'bg-green-500/20 text-green-400' : ''}`}>
-                  {movie.status === 'completed' ? t('detail.completed') : movie.status}
+                  {getStatusLabel(movie.status)}
                 </span>
               )}
             </div>
@@ -437,7 +437,7 @@ export default function MovieDetail() {
                   <div key={serverIdx} className="mb-4">
                     {episodes.length > 1 && (
                       <p className="text-sm text-muted-foreground mb-2">
-                        {server.server_name}
+                        {getLangLabel(server.server_name)}
                       </p>
                     )}
                     <div className="flex flex-wrap gap-2">
@@ -449,7 +449,7 @@ export default function MovieDetail() {
                                      hover:text-primary-foreground transition-colors
                                      focus:outline-none focus:ring-2 focus:ring-primary"
                         >
-                          {ep.name}
+                          {getEpisodeName(ep.name)}
                         </button>
                       ))}
                     </div>

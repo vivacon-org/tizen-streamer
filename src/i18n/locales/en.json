@@ -30,7 +30,13 @@
     "watchNow": "Watch Now",
     "episodeList": "Episodes",
     "episodes": "episodes",
-    "completed": "Completed"
+    "completed": "Completed",
+    "ongoing": "Ongoing",
+    "episode": "Ep",
+    "minPerEp": "min/ep",
+    "vietsub": "Subbed",
+    "thuyetMinh": "Dubbed",
+    "fullHD": "Full HD"
   },
   "watch": {
     "backToDetail": "Back to Detail",
