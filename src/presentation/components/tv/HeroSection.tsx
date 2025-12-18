@@ -1,9 +1,11 @@
 import { memo, useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Movie } from '@/domain/entities';
 import { movieRepository } from '@/infrastructure/api';
 import { Play, Info, Volume2, VolumeX } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { config } from '@/config';
+import { useLocalizedMovie } from '@/presentation/hooks';
 
 interface HeroSectionProps {
   movie: Movie | null;
@@ -17,6 +19,8 @@ export const HeroSection = memo(function HeroSection({
   autoPlayTrailer = false,
 }: HeroSectionProps) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
+  const { getMovieName, getSecondaryName } = useLocalizedMovie();
   const [showTrailer, setShowTrailer] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const focusTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -100,8 +104,8 @@ export const HeroSection = memo(function HeroSection({
 
       {/* Content */}
       <div className="hero-content">
-        <h1 className="hero-title">{movie.name}</h1>
-        <p className="hero-subtitle">{movie.origin_name}</p>
+        <h1 className="hero-title">{getMovieName(movie)}</h1>
+        <p className="hero-subtitle">{getSecondaryName(movie)}</p>
         
         <div className="hero-meta">
           <span className="movie-quality">{movie.quality || 'HD'}</span>
@@ -120,14 +124,14 @@ export const HeroSection = memo(function HeroSection({
             onClick={() => navigate(`/watch/${movie.slug}`)}
           >
             <Play className="w-6 h-6" fill="currentColor" />
-            Xem Phim
+            {t('detail.watchNow')}
           </button>
           <button
             className="btn-hero-secondary"
             onClick={() => navigate(`/movie/${movie.slug}`)}
           >
             <Info className="w-6 h-6" />
-            Chi Tiết
+            {t('nav.explore')}
           </button>
           {showTrailer && (
             <button

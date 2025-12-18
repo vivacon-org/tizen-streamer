@@ -2,6 +2,7 @@ import { memo, useCallback, useState } from 'react';
 import { Movie } from '@/domain/entities';
 import { movieRepository } from '@/infrastructure/api';
 import { useNavigate } from 'react-router-dom';
+import { useLocalizedMovie } from '@/presentation/hooks';
 
 export interface MovieCardProps {
   movie: Movie;
@@ -24,6 +25,7 @@ export const MovieCard = memo(function MovieCard({
   size = 'normal',
 }: MovieCardProps) {
   const navigate = useNavigate();
+  const { getMovieName } = useLocalizedMovie();
   const [internalFocused, setInternalFocused] = useState(false);
   
   const isFocused = externalFocused ?? internalFocused;
@@ -70,7 +72,7 @@ export const MovieCard = memo(function MovieCard({
       onKeyDown={handleKeyDown}
       tabIndex={0}
       role="button"
-      aria-label={movie.name}
+      aria-label={getMovieName(movie)}
     >
       <img
         src={optimizedUrl}
@@ -86,7 +88,7 @@ export const MovieCard = memo(function MovieCard({
       {/* Simplified overlay - no blur, minimal DOM */}
       <div className="movie-card-info">
         <span className="movie-quality">{movie.quality || 'HD'}</span>
-        <h3 className="movie-title">{movie.name}</h3>
+        <h3 className="movie-title">{getMovieName(movie)}</h3>
         <span className="movie-year">{movie.year}</span>
         {movie.episode_current && (
           <span className="movie-episode">{movie.episode_current}</span>
