@@ -63,7 +63,7 @@
 @layer components {
   /* HERO SECTION - Optimized */
   .hero-container {
-    @apply relative h-[70vh] overflow-hidden;
+    @apply relative h-[75vh] overflow-hidden;
     contain: layout paint;
   }
 
@@ -74,6 +74,13 @@
   .hero-bg-image {
     @apply w-full h-full object-cover;
     will-change: transform;
+  }
+
+  .hero-trailer {
+    @apply w-full h-full;
+    border: none;
+    object-fit: cover;
+    pointer-events: none;
   }
 
   .hero-gradient-overlay {
@@ -87,33 +94,33 @@
   }
 
   .hero-content {
-    @apply absolute inset-0 flex flex-col justify-end pb-24 px-12;
-    max-width: 600px;
+    @apply absolute inset-0 flex flex-col justify-end pb-32 px-12;
+    max-width: 700px;
   }
 
   .hero-title {
-    @apply text-5xl font-bold mb-2 text-white;
+    @apply text-6xl font-bold mb-3 text-white;
     text-shadow: 0 2px 8px rgba(0,0,0,0.5);
   }
 
   .hero-subtitle {
-    @apply text-lg text-white/70 mb-4;
+    @apply text-xl text-white/70 mb-5;
   }
 
   .hero-meta {
-    @apply flex flex-wrap items-center gap-3 mb-6;
+    @apply flex flex-wrap items-center gap-4 mb-8;
   }
 
   .hero-year {
-    @apply text-white/70;
+    @apply text-lg text-white/70;
   }
 
   .hero-episode {
-    @apply text-primary font-medium;
+    @apply text-lg text-primary font-medium;
   }
 
   .hero-category {
-    @apply px-3 py-1 text-sm rounded-full bg-white/10 text-white/80;
+    @apply px-4 py-2 text-base rounded-full bg-white/10 text-white/80;
   }
 
   .hero-actions {
@@ -121,7 +128,7 @@
   }
 
   .hero-loading {
-    @apply h-[70vh] bg-muted flex items-center justify-center;
+    @apply h-[75vh] bg-muted flex items-center justify-center;
   }
 
   .hero-spinner {
@@ -129,9 +136,9 @@
     animation: spin 1s linear infinite;
   }
 
-  /* BUTTONS - No blur, simple shadows */
+  /* BUTTONS - Larger for TV */
   .btn-hero-primary {
-    @apply flex items-center gap-2 px-8 py-4 text-lg font-semibold rounded-lg;
+    @apply flex items-center gap-3 px-10 py-5 text-xl font-semibold rounded-xl;
     @apply bg-primary text-white;
     transition: transform 0.15s ease-out, background-color 0.15s ease-out;
   }
@@ -143,7 +150,7 @@
   }
 
   .btn-hero-secondary {
-    @apply flex items-center gap-2 px-8 py-4 text-lg font-semibold rounded-lg;
+    @apply flex items-center gap-3 px-10 py-5 text-xl font-semibold rounded-xl;
     @apply bg-white/10 text-white border border-white/20;
     transition: transform 0.15s ease-out, background-color 0.15s ease-out;
   }
@@ -156,16 +163,16 @@
 
   /* CONTENT ROW - Optimized */
   .content-row-container {
-    @apply relative py-4;
+    @apply relative py-6;
     contain: layout style;
   }
 
   .content-row-title {
-    @apply text-xl font-semibold mb-4 px-12;
+    @apply text-2xl font-semibold mb-6 px-12;
   }
 
   .content-row-scroll {
-    @apply flex gap-3 px-12 overflow-x-auto;
+    @apply flex gap-4 px-12 overflow-x-auto;
     scroll-behavior: smooth;
     contain: layout;
     /* GPU acceleration for scroll */
@@ -173,7 +180,7 @@
   }
 
   .scroll-btn {
-    @apply absolute top-1/2 z-20 p-3 rounded-full bg-black/80 text-white;
+    @apply absolute top-1/2 z-20 p-4 rounded-full bg-black/80 text-white;
     @apply opacity-0 transition-opacity duration-200;
     transform: translateY(-50%);
   }
@@ -185,11 +192,60 @@
   .scroll-btn-left { left: 1rem; }
   .scroll-btn-right { right: 1rem; }
 
-  /* MOVIE CARD - Heavily optimized */
+  /* MOVIE CARD - LARGE (for TV, fewer items, bigger targets) */
+  .movie-card-large {
+    @apply relative flex-shrink-0 rounded-xl overflow-hidden cursor-pointer;
+    width: 280px;
+    height: 400px;
+    contain: layout paint style;
+    transform: translateZ(0);
+    transition: transform 0.2s ease-out;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+
+  .movie-card-large:hover,
+  .movie-card-large:focus,
+  .movie-card-large.focused {
+    transform: translateZ(0) scale(1.06);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.7), 0 0 0 3px hsl(0 85% 50%);
+    z-index: 10;
+  }
+
+  .movie-card-large .movie-card-info {
+    @apply absolute inset-x-0 bottom-0 p-4;
+    @apply flex flex-col gap-2;
+    background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, transparent 100%);
+    opacity: 0;
+    transition: opacity 0.2s ease-out;
+  }
+
+  .movie-card-large:hover .movie-card-info,
+  .movie-card-large:focus .movie-card-info,
+  .movie-card-large.focused .movie-card-info {
+    opacity: 1;
+  }
+
+  .movie-card-large .movie-title {
+    @apply text-base font-semibold text-white line-clamp-2;
+  }
+
+  .movie-card-large .movie-year {
+    @apply text-sm text-white/70;
+  }
+
+  /* Placeholder for virtualized out-of-viewport items */
+  .movie-card-placeholder {
+    @apply flex-shrink-0 rounded-xl;
+    width: 280px;
+    height: 400px;
+    background: hsl(220 18% 8%);
+  }
+
+  /* MOVIE CARD - Normal size */
   .movie-card-optimized {
     @apply relative flex-shrink-0 rounded-lg overflow-hidden cursor-pointer;
-    width: 180px;
-    height: 270px;
+    width: 200px;
+    height: 300px;
     contain: layout paint style;
     transform: translateZ(0);
     transition: transform 0.2s ease-out;

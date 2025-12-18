@@ -10,6 +10,7 @@ export interface MovieCardProps {
   onBlur?: () => void;
   onSelect?: () => void;
   onClick?: () => void;
+  size?: 'normal' | 'large';
 }
 
 // Memoized movie card - only re-renders when props change
@@ -19,7 +20,8 @@ export const MovieCard = memo(function MovieCard({
   onFocus: externalOnFocus, 
   onBlur: externalOnBlur, 
   onSelect,
-  onClick, 
+  onClick,
+  size = 'normal',
 }: MovieCardProps) {
   const navigate = useNavigate();
   const [internalFocused, setInternalFocused] = useState(false);
@@ -55,9 +57,11 @@ export const MovieCard = memo(function MovieCard({
   const imageUrl = movie.thumb_url || movie.poster_url;
   const optimizedUrl = movieRepository.getImageUrl(imageUrl);
 
+  const sizeClass = size === 'large' ? 'movie-card-large' : 'movie-card-optimized';
+
   return (
     <div
-      className={`movie-card-optimized ${isFocused ? 'focused' : ''}`}
+      className={`${sizeClass} ${isFocused ? 'focused' : ''}`}
       onClick={handleClick}
       onMouseEnter={handleFocus}
       onMouseLeave={handleBlur}
@@ -94,6 +98,7 @@ export const MovieCard = memo(function MovieCard({
   // Custom comparison - only re-render if these change
   return (
     prevProps.movie._id === nextProps.movie._id &&
-    prevProps.isFocused === nextProps.isFocused
+    prevProps.isFocused === nextProps.isFocused &&
+    prevProps.size === nextProps.size
   );
 });
