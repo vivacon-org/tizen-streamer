@@ -7,22 +7,24 @@ import { useNavigate } from 'react-router-dom';
 import { config } from '@/config';
 import { useLocalizedMovie } from '@/presentation/hooks';
 
-interface HeroSectionProps {
+export interface HeroSectionProps {
   movie: Movie | null;
   trailerUrl?: string;
   autoPlayTrailer?: boolean;
+  muted?: boolean;
 }
 
 export const HeroSection = memo(function HeroSection({ 
   movie, 
   trailerUrl,
   autoPlayTrailer = false,
+  muted = true,
 }: HeroSectionProps) {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { getMovieName, getSecondaryName, getCategoryName } = useLocalizedMovie();
   const [showTrailer, setShowTrailer] = useState(false);
-  const [isMuted, setIsMuted] = useState(true);
+  const [isMuted, setIsMuted] = useState(muted);
   const focusTimerRef = useRef<NodeJS.Timeout | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   

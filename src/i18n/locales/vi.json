@@ -16,7 +16,8 @@
     "action": "💥 Hành Động",
     "series": "📺 Phim Bộ Hot",
     "horror": "👻 Kinh Dị",
-    "dubbed": "🎙️ Phim Lồng Tiếng"
+    "dubbed": "🎙️ Phim Lồng Tiếng",
+    "narrated": "🗣️ Phim Thuyết Minh"
   },
   "detail": {
     "back": "Quay lại",
@@ -68,6 +69,7 @@
     "byType": "Theo Loại",
     "byGenre": "Theo Thể Loại", 
     "byCountry": "Theo Quốc Gia",
+    "byAudio": "Theo Âm Thanh",
     "singleMovie": "Phim Lẻ",
     "series": "Phim Bộ",
     "anime": "Hoạt Hình"
@@ -77,5 +79,16 @@
     "loading": "Đang tải...",
     "error": "Có lỗi xảy ra",
     "noData": "Không có dữ liệu"
+  },
+  "settings": {
+    "title": "Cài Đặt",
+    "playback": "Phát lại",
+    "autoPlayTrailer": "Tự động phát Trailer",
+    "autoPlayTrailerDesc": "Tự động phát trailer khi focus vào phim",
+    "autoPlayMuted": "Tắt tiếng Tự động phát",
+    "autoPlayMutedDesc": "Bắt đầu trailer với âm thanh tắt",
+    "language": "Ngôn ngữ",
+    "displayLanguage": "Ngôn ngữ Hiển thị",
+    "displayLanguageDesc": "Chọn ngôn ngữ bạn muốn sử dụng"
   }
 }

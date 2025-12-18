@@ -16,7 +16,8 @@
     "action": "💥 Action",
     "series": "📺 Hot Series",
     "horror": "👻 Horror",
-    "dubbed": "🎙️ Dubbed Films"
+    "dubbed": "🎙️ Dubbed (Lồng Tiếng)",
+    "narrated": "🗣️ Narrated (Thuyết Minh)"
   },
   "detail": {
     "back": "Go Back",
@@ -68,6 +69,7 @@
     "byType": "By Type",
     "byGenre": "By Genre",
     "byCountry": "By Country",
+    "byAudio": "By Audio",
     "singleMovie": "Movies",
     "series": "TV Series",
     "anime": "Anime"
@@ -77,5 +79,16 @@
     "loading": "Loading...",
     "error": "Something went wrong",
     "noData": "No data available"
+  },
+  "settings": {
+    "title": "Settings",
+    "playback": "Playback",
+    "autoPlayTrailer": "Auto-play Trailer",
+    "autoPlayTrailerDesc": "Automatically play trailer when focusing on a movie",
+    "autoPlayMuted": "Mute Auto-play",
+    "autoPlayMutedDesc": "Start trailer with sound muted",
+    "language": "Language",
+    "displayLanguage": "Display Language",
+    "displayLanguageDesc": "Choose your preferred language"
   }
 }

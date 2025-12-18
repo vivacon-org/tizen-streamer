@@ -3,9 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { HeroSection, ContentRow } from '@/presentation/components/tv';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
+import { useSettings } from '@/presentation/context/SettingsContext';
 import { Movie, MovieDetail } from '@/domain';
 import { useRemoteNavigation } from '@/presentation/hooks';
-import { Search, Film, Grid3X3, Filter } from 'lucide-react';
+import { Search, Film, Grid3X3, Filter, Settings } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { config } from '@/config';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
@@ -56,6 +57,12 @@ const Header = memo(function Header({
           >
             <Search className="w-6 h-6" />
           </button>
+          <button 
+            onClick={() => onNavigate('/settings')}
+            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
+          >
+            <Settings className="w-6 h-6" />
+          </button>
           <LanguageSwitcher />
         </nav>
       </div>
@@ -83,6 +90,7 @@ const Index = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const repository = useMovieRepository();
+  const { settings } = useSettings();
   const [heroMovie, setHeroMovie] = useState<Movie | null>(null);
   const [heroDetail, setHeroDetail] = useState<MovieDetail | null>(null);
   const [showSearch, setShowSearch] = useState(false);
@@ -125,6 +133,12 @@ const Index = () => {
     ...queryOptions,
   });
 
+  const { data: narratedMovies } = useQuery({
+    queryKey: ['narratedMovies'],
+    queryFn: () => repository.fetchNarratedMovies(1),
+    ...queryOptions,
+  });
+
   // Set hero movie once
   useEffect(() => {
     if (newMovies?.items?.[0] && !heroMovie) {
@@ -157,11 +171,13 @@ const Index = () => {
       clearTimeout(focusTimerRef.current);
     }
     
-    // Start timer for auto-play trailer
-    focusTimerRef.current = setTimeout(() => {
-      setAutoPlayTrailer(true);
-    }, config.ui.autoPlayTrailerDelay);
-  }, []);
+    // Only start auto-play timer if setting is enabled
+    if (settings.autoPlayTrailer) {
+      focusTimerRef.current = setTimeout(() => {
+        setAutoPlayTrailer(true);
+      }, config.ui.autoPlayTrailerDelay);
+    }
+  }, [settings.autoPlayTrailer]);
 
   // Handle trailer auto-play from content row
   const handleTrailerPlay = useCallback((movie: Movie) => {
@@ -192,7 +208,8 @@ const Index = () => {
       <HeroSection 
         movie={heroMovie} 
         trailerUrl={heroDetail?.trailer_url}
-        autoPlayTrailer={autoPlayTrailer}
+        autoPlayTrailer={autoPlayTrailer && settings.autoPlayTrailer}
+        muted={settings.autoPlayMuted}
       />
 
       {/* Content Rows - Larger cards, fewer items visible */}
@@ -237,6 +254,15 @@ const Index = () => {
           <ContentRow 
             title={t('home.dubbed')} 
             movies={dubbedMovies.items}
+            onMovieSelect={handleMovieSelect}
+            onTrailerPlay={handleTrailerPlay}
+          />
+        )}
+
+        {narratedMovies?.items && (
+          <ContentRow 
+            title={t('home.narrated')} 
+            movies={narratedMovies.items}
             onMovieSelect={handleMovieSelect}
             onTrailerPlay={handleTrailerPlay}
           />

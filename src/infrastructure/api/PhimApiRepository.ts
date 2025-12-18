@@ -58,8 +58,20 @@ export class PhimApiRepository implements IMovieRepository {
   }
 
   async fetchDubbedMovies(page: number = 1): Promise<PaginatedResult<Movie>> {
-    const response = await fetch(`${API_BASE}/v1/api/danh-sach/phim-thuyet-minh?page=${page}`);
+    // Lồng Tiếng - Voice-over dubbing
+    const response = await fetch(`${API_BASE}/v1/api/danh-sach/phim-long-tieng?page=${page}`);
     if (!response.ok) throw new Error('Failed to fetch dubbed movies');
+    const data = await response.json();
+    return {
+      items: data.data.items.map((item: any) => this.mapMovieImages(item)),
+      pagination: data.data.params?.pagination || { totalItems: 0, totalItemsPerPage: 10, currentPage: page, totalPages: 1 },
+    };
+  }
+
+  async fetchNarratedMovies(page: number = 1): Promise<PaginatedResult<Movie>> {
+    // Thuyết Minh - Narrated/Commentary dubbing
+    const response = await fetch(`${API_BASE}/v1/api/danh-sach/phim-thuyet-minh?page=${page}`);
+    if (!response.ok) throw new Error('Failed to fetch narrated movies');
     const data = await response.json();
     return {
       items: data.data.items.map((item: any) => this.mapMovieImages(item)),

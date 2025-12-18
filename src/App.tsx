@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import { ProviderProvider } from "@/presentation/context/ProviderContext";
+import { SettingsProvider } from "@/presentation/context/SettingsContext";
 import { config } from "@/config";
 
 // Lazy load all pages for better initial load
@@ -16,6 +17,7 @@ const Categories = lazy(() => import("@/presentation/pages/Categories"));
 const AdvancedSearch = lazy(() => import("@/presentation/pages/AdvancedSearch"));
 const Country = lazy(() => import("@/presentation/pages/Country"));
 const MovieType = lazy(() => import("@/presentation/pages/MovieType"));
+const Settings = lazy(() => import("@/presentation/pages/Settings"));
 const NotFound = lazy(() => import("@/presentation/pages/NotFound"));
 
 // Loading fallback - minimal for TV
@@ -40,25 +42,28 @@ const queryClient = new QueryClient({
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <ProviderProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/movie/:slug" element={<MovieDetail />} />
-              <Route path="/watch/:slug" element={<Watch />} />
-              <Route path="/category/:slug" element={<Category />} />
-              <Route path="/categories" element={<Categories />} />
-              <Route path="/search" element={<AdvancedSearch />} />
-              <Route path="/country/:slug" element={<Country />} />
-              <Route path="/type/:type" element={<MovieType />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </Suspense>
-        </BrowserRouter>
-      </TooltipProvider>
+      <SettingsProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
+                <Route path="/" element={<Index />} />
+                <Route path="/movie/:slug" element={<MovieDetail />} />
+                <Route path="/watch/:slug" element={<Watch />} />
+                <Route path="/category/:slug" element={<Category />} />
+                <Route path="/categories" element={<Categories />} />
+                <Route path="/search" element={<AdvancedSearch />} />
+                <Route path="/country/:slug" element={<Country />} />
+                <Route path="/type/:type" element={<MovieType />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </BrowserRouter>
+        </TooltipProvider>
+      </SettingsProvider>
     </ProviderProvider>
   </QueryClientProvider>
 );
