@@ -42,8 +42,16 @@ export default function Settings() {
   const { t } = useTranslation();
   const { settings, toggleAutoPlay, toggleMuted } = useSettings();
 
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
+  };
+
   useRemoteNavigation({
-    onBack: () => navigate(-1),
+    onBack: handleBack,
   });
 
   return (
@@ -52,7 +60,7 @@ export default function Settings() {
         {/* Header */}
         <div className="flex items-center gap-4 mb-10">
           <button
-            onClick={() => navigate(-1)}
+            onClick={handleBack}
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
