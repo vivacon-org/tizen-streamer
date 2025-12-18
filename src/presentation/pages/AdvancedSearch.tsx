@@ -82,7 +82,7 @@ export default function AdvancedSearch() {
   }, []);
 
   useRemoteNavigation({
-    onBack: () => navigate('/'),
+    onBack: () => navigate(-1),
   });
 
   // Fetch categories from API
