@@ -89,10 +89,10 @@ export const ContentRow = memo(function ContentRow({
       clearTimeout(focusTimerRef.current);
     }
     
-    // Auto-play trailer after configured delay (default 10 sec)
+    // Auto-play trailer after carousel delay (configurable, default 5 sec)
     focusTimerRef.current = setTimeout(() => {
       onTrailerPlay?.(movie);
-    }, config.ui.autoPlayTrailerDelay);
+    }, config.ui.carouselAutoRotateDelay);
   }, [onMovieSelect, onTrailerPlay]);
 
   const handleBlur = useCallback(() => {
