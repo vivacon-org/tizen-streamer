@@ -302,10 +302,9 @@ export default function Watch() {
         </div>
       )}
 
-      {/* Controls Overlay */}
+      {/* Controls Overlay - pointer-events-none allows clicks through to video container */}
       <div 
-        className={`absolute inset-0 pointer-events-none transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0'}`}
-        onClick={(e) => e.stopPropagation()}
+        className={`absolute inset-0 z-20 pointer-events-none transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0'}`}
       >
         {/* Top Bar */}
         <div 
@@ -355,12 +354,12 @@ export default function Watch() {
           </div>
         </div>
 
-        {/* Center Play Button (when paused) */}
+        {/* Center Play Button (when paused) - only the button captures clicks */}
         {!isPlaying && !isLoading && !useIframe && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-auto">
+          <div className="absolute inset-0 flex items-center justify-center">
             <button 
-              onClick={togglePlay}
-              className="w-20 h-20 rounded-full bg-primary/80 flex items-center justify-center hover:bg-primary transition-colors"
+              onClick={(e) => { e.stopPropagation(); togglePlay(); }}
+              className="w-20 h-20 rounded-full bg-primary/80 flex items-center justify-center hover:bg-primary transition-colors pointer-events-auto"
             >
               <Play className="w-10 h-10 text-primary-foreground ml-1" fill="currentColor" />
             </button>
