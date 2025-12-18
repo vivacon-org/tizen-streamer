@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import MovieDetail from "./pages/MovieDetail";
 import Watch from "./pages/Watch";
+import Category from "./pages/Category";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -20,6 +21,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/movie/:slug" element={<MovieDetail />} />
           <Route path="/watch/:slug" element={<Watch />} />
+          <Route path="/category/:slug" element={<Category />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

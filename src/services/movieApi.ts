@@ -163,6 +163,19 @@ export async function fetchMoviesByCategory(
     pagination: data.data.params.pagination,
   };
 }
+export async function fetchMoviesByType(
+  type: string,
+  page: number = 1
+): Promise<Movie[]> {
+  const response = await fetch(`${API_BASE}/v1/api/danh-sach/${type}?page=${page}`);
+  if (!response.ok) throw new Error('Failed to fetch movies by type');
+  const data = await response.json();
+  return data.data.items.map((item: any) => ({
+    ...item,
+    poster_url: getImageUrl(item.poster_url),
+    thumb_url: getImageUrl(item.thumb_url),
+  }));
+}
 
 export async function fetchMoviesByCountry(
   countrySlug: string,
