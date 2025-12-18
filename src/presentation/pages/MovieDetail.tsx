@@ -1,14 +1,177 @@
-// Enhanced Movie Detail Page with more information
+// Enhanced Movie Detail Page with engaging poster/trailer area
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback, memo } from 'react';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
 import { 
   Play, ArrowLeft, Star, Clock, Calendar, Users, 
-  Video, Globe, Tag, Film, Volume2, VolumeX 
+  Video, Globe, Tag, Film, Volume2, VolumeX, X
 } from 'lucide-react';
 import { useRemoteNavigation } from '@/presentation/hooks';
 import { config } from '@/config';
+
+// Engaging Poster Component with countdown and hover effects
+const PosterSection = memo(function PosterSection({
+  posterUrl,
+  movieName,
+  trailerUrl,
+  showTrailer,
+  onPlayTrailer,
+  onStopTrailer,
+  embedUrl,
+  countdown,
+}: {
+  posterUrl: string;
+  movieName: string;
+  trailerUrl?: string;
+  showTrailer: boolean;
+  onPlayTrailer: () => void;
+  onStopTrailer: () => void;
+  embedUrl: string | null;
+  countdown: number;
+}) {
+  const [isHovered, setIsHovered] = useState(false);
+  const hasTrailer = !!trailerUrl;
+  const showCountdown = hasTrailer && countdown > 0 && countdown < config.ui.autoPlayTrailerDelay;
+  const progress = showCountdown ? ((config.ui.autoPlayTrailerDelay - countdown) / config.ui.autoPlayTrailerDelay) * 100 : 0;
+
+  return (
+    <div className="flex-shrink-0 relative">
+      {/* Main Poster/Trailer Container */}
+      <div 
+        className="relative w-[320px] h-[480px] rounded-2xl overflow-hidden group cursor-pointer"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        onClick={() => hasTrailer && (showTrailer ? onStopTrailer() : onPlayTrailer())}
+        style={{
+          boxShadow: showTrailer 
+            ? '0 0 60px rgba(239, 68, 68, 0.4), 0 20px 60px rgba(0,0,0,0.6)'
+            : '0 20px 60px rgba(0,0,0,0.5)',
+        }}
+      >
+        {/* Trailer Playing */}
+        {showTrailer && embedUrl ? (
+          <>
+            <iframe
+              src={embedUrl}
+              className="w-full h-full border-0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+            {/* Close button overlay */}
+            <button
+              onClick={(e) => { e.stopPropagation(); onStopTrailer(); }}
+              className="absolute top-3 right-3 p-2 rounded-full bg-black/60 hover:bg-black/80 
+                         transition-colors z-10"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </>
+        ) : (
+          <>
+            {/* Poster Image */}
+            <img
+              src={posterUrl}
+              alt={movieName}
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            
+            {/* Gradient Overlay */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20 
+                            opacity-60 group-hover:opacity-80 transition-opacity duration-300" />
+            
+            {/* Play Overlay */}
+            {hasTrailer && (
+              <div className={`absolute inset-0 flex items-center justify-center transition-all duration-300
+                              ${isHovered ? 'opacity-100' : 'opacity-0'}`}>
+                <div className="relative">
+                  {/* Pulsing ring */}
+                  <div className="absolute inset-0 rounded-full bg-primary/30 animate-ping" 
+                       style={{ animationDuration: '1.5s' }} />
+                  {/* Play button */}
+                  <div className="relative w-20 h-20 rounded-full bg-primary/90 flex items-center justify-center
+                                  transform hover:scale-110 transition-transform shadow-2xl">
+                    <Play className="w-10 h-10 text-white ml-1" fill="currentColor" />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Countdown Timer Ring */}
+            {showCountdown && !isHovered && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="relative w-24 h-24">
+                  {/* Background ring */}
+                  <svg className="w-full h-full transform -rotate-90">
+                    <circle
+                      cx="48"
+                      cy="48"
+                      r="44"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.2)"
+                      strokeWidth="4"
+                    />
+                    {/* Progress ring */}
+                    <circle
+                      cx="48"
+                      cy="48"
+                      r="44"
+                      fill="none"
+                      stroke="hsl(0 85% 50%)"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                      strokeDasharray={`${2 * Math.PI * 44}`}
+                      strokeDashoffset={`${2 * Math.PI * 44 * (1 - progress / 100)}`}
+                      className="transition-all duration-100"
+                    />
+                  </svg>
+                  {/* Center content */}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <Play className="w-6 h-6 text-white mb-1" fill="currentColor" />
+                    <span className="text-xs text-white/80">Trailer</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Bottom Label */}
+            <div className="absolute bottom-0 inset-x-0 p-4">
+              <div className={`flex items-center justify-center gap-2 py-3 px-4 rounded-xl
+                              bg-white/10 backdrop-blur-sm border border-white/10
+                              transform transition-all duration-300
+                              ${isHovered ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-70'}`}>
+                <Video className="w-5 h-5 text-primary" />
+                <span className="font-medium">
+                  {showCountdown 
+                    ? `Trailer trong ${Math.ceil(countdown / 1000)}s`
+                    : 'Xem Trailer'
+                  }
+                </span>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Glowing border when playing */}
+        {showTrailer && (
+          <div className="absolute inset-0 rounded-2xl border-2 border-primary/50 pointer-events-none"
+               style={{ boxShadow: 'inset 0 0 30px rgba(239, 68, 68, 0.2)' }} />
+        )}
+      </div>
+
+      {/* "Now Playing" indicator */}
+      {showTrailer && (
+        <div className="mt-4 flex items-center justify-center gap-2 text-primary">
+          <span className="relative flex h-3 w-3">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-primary" />
+          </span>
+          <span className="text-sm font-medium">Đang phát Trailer</span>
+        </div>
+      )}
+    </div>
+  );
+});
 
 export default function MovieDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -16,7 +179,9 @@ export default function MovieDetail() {
   const repository = useMovieRepository();
   const [showTrailer, setShowTrailer] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
+  const [countdown, setCountdown] = useState(config.ui.autoPlayTrailerDelay);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const countdownRef = useRef<NodeJS.Timeout | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['movie', slug],
@@ -24,24 +189,49 @@ export default function MovieDetail() {
     enabled: !!slug,
   });
 
-  // Auto-play trailer after configured delay (default 10 sec)
+  // Countdown timer for trailer auto-play
   useEffect(() => {
-    if (data?.movie?.trailer_url) {
+    if (data?.movie?.trailer_url && !showTrailer) {
+      setCountdown(config.ui.autoPlayTrailerDelay);
+      
+      // Update countdown every 100ms
+      countdownRef.current = setInterval(() => {
+        setCountdown(prev => Math.max(0, prev - 100));
+      }, 100);
+      
+      // Auto-play after delay
       timerRef.current = setTimeout(() => {
         setShowTrailer(true);
       }, config.ui.autoPlayTrailerDelay);
       
       return () => {
-        if (timerRef.current) {
-          clearTimeout(timerRef.current);
-        }
+        if (timerRef.current) clearTimeout(timerRef.current);
+        if (countdownRef.current) clearInterval(countdownRef.current);
       };
     }
-  }, [data?.movie?.trailer_url]);
+  }, [data?.movie?.trailer_url, data?.movie?._id]);
+
+  // Stop countdown when trailer plays
+  useEffect(() => {
+    if (showTrailer && countdownRef.current) {
+      clearInterval(countdownRef.current);
+    }
+  }, [showTrailer]);
 
   useRemoteNavigation({
     onBack: () => navigate(-1),
   });
+
+  const handlePlayTrailer = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    if (countdownRef.current) clearInterval(countdownRef.current);
+    setShowTrailer(true);
+  }, []);
+
+  const handleStopTrailer = useCallback(() => {
+    setShowTrailer(false);
+    setCountdown(config.ui.autoPlayTrailerDelay);
+  }, []);
 
   if (isLoading || !data) {
     return (
@@ -52,8 +242,6 @@ export default function MovieDetail() {
   }
 
   const { movie, episodes } = data;
-
-  // Parse content - remove HTML tags
   const cleanContent = movie.content?.replace(/<[^>]*>/g, '') || '';
 
   // Convert YouTube URL to embed URL
@@ -70,7 +258,7 @@ export default function MovieDetail() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Background - static image only */}
+      {/* Background */}
       <div className="fixed inset-0 z-0">
         <img
           src={repository.getImageUrl(movie.thumb_url)}
@@ -82,7 +270,7 @@ export default function MovieDetail() {
 
       {/* Content */}
       <div className="relative z-10 px-tv-gutter py-tv-safe">
-        {/* Back Button */}
+        {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <button
             onClick={() => navigate(-1)}
@@ -103,37 +291,17 @@ export default function MovieDetail() {
         </div>
 
         <div className="flex gap-12">
-          {/* Poster / Trailer - plays in front */}
-          <div className="flex-shrink-0">
-            {showTrailer && embedUrl ? (
-              <div className="w-[300px] h-[450px] rounded-xl overflow-hidden shadow-card bg-black">
-                <iframe
-                  src={embedUrl}
-                  className="w-full h-full border-0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
-            ) : (
-              <img
-                src={repository.getImageUrl(movie.poster_url)}
-                alt={movie.name}
-                className="w-[300px] h-[450px] object-cover rounded-xl shadow-card"
-              />
-            )}
-            
-            {/* Trailer button */}
-            {movie.trailer_url && (
-              <button
-                onClick={() => setShowTrailer(!showTrailer)}
-                className="mt-4 w-full flex items-center justify-center gap-2 px-4 py-3 
-                           rounded-lg bg-secondary hover:bg-secondary/80 transition-colors"
-              >
-                <Video className="w-5 h-5" />
-                {showTrailer ? 'Ẩn Trailer' : 'Xem Trailer'}
-              </button>
-            )}
-          </div>
+          {/* Engaging Poster Section */}
+          <PosterSection
+            posterUrl={repository.getImageUrl(movie.poster_url)}
+            movieName={movie.name}
+            trailerUrl={movie.trailer_url}
+            showTrailer={showTrailer}
+            onPlayTrailer={handlePlayTrailer}
+            onStopTrailer={handleStopTrailer}
+            embedUrl={embedUrl}
+            countdown={countdown}
+          />
 
           {/* Info */}
           <div className="flex-1 max-w-4xl">
@@ -242,14 +410,14 @@ export default function MovieDetail() {
               </div>
             )}
 
-            {/* Actions */}
+            {/* Watch Button - More prominent */}
             <div className="flex gap-4 mb-8">
               <button
                 onClick={() => navigate(`/watch/${slug}`)}
-                className="btn-tv-primary flex items-center gap-2"
+                className="btn-tv-primary flex items-center gap-3 text-xl px-10 py-5"
               >
-                <Play className="w-5 h-5" fill="currentColor" />
-                Xem Phim
+                <Play className="w-7 h-7" fill="currentColor" />
+                Xem Phim Ngay
               </button>
             </div>
 
