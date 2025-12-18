@@ -165,11 +165,15 @@ export default function Watch() {
   }, [isMuted, useIframe]);
 
   const handleProgressClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    e.stopPropagation();
     if (!progressRef.current || useIframe) return;
     const rect = progressRef.current.getBoundingClientRect();
-    const percent = (e.clientX - rect.left) / rect.width;
-    seekTo(percent * duration);
-  }, [duration, seekTo, useIframe]);
+    const percent = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const newTime = percent * duration;
+    if (videoRef.current && !isNaN(newTime) && isFinite(newTime)) {
+      videoRef.current.currentTime = newTime;
+    }
+  }, [duration, useIframe]);
 
   // Remote navigation
   useRemoteNavigation({
@@ -366,27 +370,27 @@ export default function Watch() {
               {!useIframe && (
                 <>
                   <button 
-                    onClick={() => seek(-10)}
+                    onClick={(e) => { e.stopPropagation(); seek(-10); }}
                     className="p-2 hover:bg-white/10 rounded-full transition-colors"
                     title="-10s"
                   >
                     <RotateCcw className="w-5 h-5" />
                   </button>
                   <button 
-                    onClick={togglePlay}
+                    onClick={(e) => { e.stopPropagation(); togglePlay(); }}
                     className="p-3 bg-white/10 hover:bg-white/20 rounded-full transition-colors"
                   >
                     {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 ml-0.5" />}
                   </button>
                   <button 
-                    onClick={() => seek(10)}
+                    onClick={(e) => { e.stopPropagation(); seek(10); }}
                     className="p-2 hover:bg-white/10 rounded-full transition-colors"
                     title="+10s"
                   >
                     <RotateCw className="w-5 h-5" />
                   </button>
                   <button 
-                    onClick={toggleMute}
+                    onClick={(e) => { e.stopPropagation(); toggleMute(); }}
                     className="p-2 hover:bg-white/10 rounded-full transition-colors"
                   >
                     {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
