@@ -6,10 +6,10 @@ export const config = {
     gcTime: parseInt(import.meta.env.VITE_CACHE_GC_TIME || '300000'), // 5 min default
   },
   
-  // UI settings
+  // UI settings (in milliseconds)
   ui: {
-    autoPlayTrailerDelay: parseInt(import.meta.env.VITE_AUTOPLAY_DELAY || '10000'), // 10 sec
-    carouselAutoRotateDelay: parseInt(import.meta.env.VITE_CAROUSEL_DELAY || '5000'), // 5 sec
+    autoPlayTrailerDelay: parseInt(import.meta.env.VITE_AUTOPLAY_DELAY || '3000'), // 3 sec - detail page
+    carouselAutoRotateDelay: parseInt(import.meta.env.VITE_CAROUSEL_DELAY || '3000'), // 3 sec - card hover
     moviesPerRow: parseInt(import.meta.env.VITE_MOVIES_PER_ROW || '6'),
   },
   
