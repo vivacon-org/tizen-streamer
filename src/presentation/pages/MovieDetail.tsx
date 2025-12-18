@@ -1,8 +1,8 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { fetchMovieDetail, getImageUrl } from '@/services/movieApi';
+import { movieRepository } from '@/infrastructure/api';
 import { Play, ArrowLeft, Star, Clock, Calendar } from 'lucide-react';
-import { useRemoteNavigation } from '@/hooks/useRemoteNavigation';
+import { useRemoteNavigation } from '@/presentation/hooks';
 
 export default function MovieDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -10,7 +10,7 @@ export default function MovieDetail() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['movie', slug],
-    queryFn: () => fetchMovieDetail(slug!),
+    queryFn: () => movieRepository.fetchMovieDetail(slug!),
     enabled: !!slug,
   });
 
@@ -27,14 +27,13 @@ export default function MovieDetail() {
   }
 
   const { movie, episodes } = data;
-  const firstEpisode = episodes[0]?.server_data[0];
 
   return (
     <div className="min-h-screen bg-background">
       {/* Background */}
       <div className="fixed inset-0 z-0">
         <img
-          src={getImageUrl(movie.thumb_url)}
+          src={movieRepository.getImageUrl(movie.thumb_url)}
           alt={movie.name}
           className="w-full h-full object-cover opacity-30 blur-xl"
         />
@@ -56,7 +55,7 @@ export default function MovieDetail() {
           {/* Poster */}
           <div className="flex-shrink-0">
             <img
-              src={getImageUrl(movie.poster_url)}
+              src={movieRepository.getImageUrl(movie.poster_url)}
               alt={movie.name}
               className="w-[300px] h-[450px] object-cover rounded-xl shadow-card"
             />
@@ -78,7 +77,7 @@ export default function MovieDetail() {
                   <Clock className="w-4 h-4" /> {movie.time}
                 </span>
               )}
-              {movie.tmdb?.vote_average > 0 && (
+              {movie.tmdb?.vote_average && movie.tmdb.vote_average > 0 && (
                 <span className="category-badge flex items-center gap-1">
                   <Star className="w-4 h-4 text-yellow-500" /> {movie.tmdb.vote_average.toFixed(1)}
                 </span>

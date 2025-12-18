@@ -1,9 +1,10 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { fetchMoviesByType, fetchMoviesByCategory, Movie } from "@/services/movieApi";
+import { movieRepository } from "@/infrastructure/api";
+import { Movie } from "@/domain/entities";
 import { ArrowLeft, Play, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useRemoteNavigation } from "@/hooks/useRemoteNavigation";
+import { useRemoteNavigation } from "@/presentation/hooks";
 
 const categoryMap: Record<string, { title: string; type: 'type' | 'category'; apiSlug: string }> = {
   'phim-le': { title: 'Phim Lẻ', type: 'type', apiSlug: 'phim-le' },
@@ -42,9 +43,9 @@ const Category = () => {
     queryFn: async () => {
       if (!categoryInfo) return [];
       if (categoryInfo.type === 'type') {
-        return fetchMoviesByType(categoryInfo.apiSlug);
+        return movieRepository.fetchMoviesByType(categoryInfo.apiSlug);
       }
-      const result = await fetchMoviesByCategory(categoryInfo.apiSlug);
+      const result = await movieRepository.fetchMoviesByCategory(categoryInfo.apiSlug);
       return result.items;
     },
     enabled: !!categoryInfo,
@@ -55,11 +56,7 @@ const Category = () => {
   });
 
   const getImageUrl = (movie: Movie) => {
-    if (movie.poster_url?.startsWith('http')) return movie.poster_url;
-    if (movie.poster_url) return `https://phimimg.com/${movie.poster_url}`;
-    if (movie.thumb_url?.startsWith('http')) return movie.thumb_url;
-    if (movie.thumb_url) return `https://phimimg.com/${movie.thumb_url}`;
-    return '/placeholder.svg';
+    return movieRepository.getImageUrl(movie.poster_url) || movieRepository.getImageUrl(movie.thumb_url);
   };
 
   if (!categoryInfo) {
@@ -151,7 +148,7 @@ const Category = () => {
                   {movie.year && (
                     <span className="text-xs text-muted-foreground">{movie.year}</span>
                   )}
-                  {movie.tmdb?.vote_average > 0 && (
+                  {movie.tmdb?.vote_average && movie.tmdb.vote_average > 0 && (
                     <div className="flex items-center gap-1">
                       <Star className="w-3 h-3 text-yellow-500" fill="currentColor" />
                       <span className="text-xs text-muted-foreground">
