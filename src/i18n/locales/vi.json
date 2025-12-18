@@ -1,0 +1,74 @@
+{
+  "nav": {
+    "home": "Trang Chủ",
+    "explore": "Khám Phá",
+    "advancedSearch": "Tìm Nâng Cao",
+    "search": "Tìm kiếm"
+  },
+  "footer": {
+    "navigate": "Di chuyển",
+    "select": "Chọn",
+    "search": "Tìm kiếm",
+    "back": "Quay lại"
+  },
+  "home": {
+    "newMovies": "🔥 Phim Mới",
+    "action": "💥 Hành Động",
+    "series": "📺 Phim Bộ Hot",
+    "horror": "👻 Kinh Dị"
+  },
+  "detail": {
+    "back": "Quay lại",
+    "unmute": "Bật tiếng",
+    "mute": "Tắt tiếng",
+    "watchTrailer": "Xem Trailer",
+    "trailerIn": "Trailer trong {{seconds}}s",
+    "playingTrailer": "Đang phát Trailer",
+    "director": "Đạo diễn",
+    "actors": "Diễn viên",
+    "content": "Nội dung phim",
+    "watchNow": "Xem Phim Ngay",
+    "episodeList": "Danh sách tập",
+    "episodes": "tập",
+    "completed": "Hoàn thành"
+  },
+  "watch": {
+    "backToDetail": "Quay lại chi tiết",
+    "server": "Server",
+    "episode": "Tập",
+    "prevEpisode": "Tập trước",
+    "nextEpisode": "Tập sau",
+    "autoNext": "Tự động tập tiếp",
+    "errorTitle": "Không thể phát video",
+    "errorDesc": "Video này không khả dụng hoặc có lỗi khi tải",
+    "tryAgain": "Thử lại"
+  },
+  "search": {
+    "title": "Tìm Kiếm Nâng Cao",
+    "keyword": "Từ khóa",
+    "placeholder": "Nhập tên phim...",
+    "category": "Thể loại",
+    "country": "Quốc gia",
+    "year": "Năm",
+    "searchBtn": "Tìm kiếm",
+    "clear": "Xóa bộ lọc",
+    "noResults": "Không tìm thấy phim nào",
+    "results": "kết quả",
+    "loading": "Đang tìm kiếm..."
+  },
+  "categories": {
+    "title": "Khám Phá Phim",
+    "byType": "Theo Loại",
+    "byGenre": "Theo Thể Loại", 
+    "byCountry": "Theo Quốc Gia",
+    "singleMovie": "Phim Lẻ",
+    "series": "Phim Bộ",
+    "anime": "Hoạt Hình"
+  },
+  "common": {
+    "all": "Tất cả",
+    "loading": "Đang tải...",
+    "error": "Có lỗi xảy ra",
+    "noData": "Không có dữ liệu"
+  }
+}
