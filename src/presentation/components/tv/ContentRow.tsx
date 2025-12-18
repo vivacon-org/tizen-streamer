@@ -1,8 +1,7 @@
-import { useRef, useState, useCallback, useEffect } from 'react';
+import { useRef, useState, useCallback, useEffect, memo } from 'react';
 import { Movie } from '@/domain/entities';
-import { movieRepository } from '@/infrastructure/api';
-import { Play, Info, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { MovieCard } from './MovieCard';
 
 interface ContentRowProps {
   title: string;
@@ -10,52 +9,79 @@ interface ContentRowProps {
   onMovieSelect?: (movie: Movie) => void;
 }
 
-export function ContentRow({ title, movies, onMovieSelect }: ContentRowProps) {
-  const navigate = useNavigate();
+// Throttle function for scroll events
+function throttle<T extends (...args: any[]) => void>(fn: T, wait: number): T {
+  let lastTime = 0;
+  return ((...args: Parameters<T>) => {
+    const now = Date.now();
+    if (now - lastTime >= wait) {
+      lastTime = now;
+      fn(...args);
+    }
+  }) as T;
+}
+
+export const ContentRow = memo(function ContentRow({ 
+  title, 
+  movies, 
+  onMovieSelect 
+}: ContentRowProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
   const [focusedIndex, setFocusedIndex] = useState(-1);
 
-  const checkScroll = useCallback(() => {
-    if (!rowRef.current) return;
-    const { scrollLeft, scrollWidth, clientWidth } = rowRef.current;
-    setCanScrollLeft(scrollLeft > 0);
-    setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 10);
-  }, []);
+  // Throttled scroll check - runs max every 100ms
+  const checkScroll = useCallback(
+    throttle(() => {
+      if (!rowRef.current) return;
+      const { scrollLeft, scrollWidth, clientWidth } = rowRef.current;
+      setCanScrollLeft(scrollLeft > 10);
+      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 10);
+    }, 100),
+    []
+  );
 
   useEffect(() => {
     checkScroll();
     const row = rowRef.current;
     if (row) {
-      row.addEventListener('scroll', checkScroll);
+      row.addEventListener('scroll', checkScroll, { passive: true });
       return () => row.removeEventListener('scroll', checkScroll);
     }
   }, [checkScroll]);
 
   const scroll = useCallback((direction: 'left' | 'right') => {
     if (!rowRef.current) return;
-    const scrollAmount = rowRef.current.clientWidth * 0.8;
+    const scrollAmount = rowRef.current.clientWidth * 0.75;
     rowRef.current.scrollBy({ 
       left: direction === 'left' ? -scrollAmount : scrollAmount, 
       behavior: 'smooth' 
     });
   }, []);
 
-  const handleMovieClick = (movie: Movie) => {
+  const handleFocus = useCallback((index: number, movie: Movie) => {
+    setFocusedIndex(index);
     onMovieSelect?.(movie);
-    navigate(`/movie/${movie.slug}`);
-  };
+  }, [onMovieSelect]);
+
+  const handleBlur = useCallback(() => {
+    setFocusedIndex(-1);
+  }, []);
+
+  // Don't render empty rows
+  if (!movies?.length) return null;
 
   return (
-    <div className="relative py-4 group">
-      <h2 className="text-tv-xl font-semibold mb-4 px-tv-gutter">{title}</h2>
+    <div className="content-row-container">
+      <h2 className="content-row-title">{title}</h2>
       
-      {/* Scroll Buttons */}
+      {/* Scroll Buttons - simplified */}
       {canScrollLeft && (
         <button
           onClick={() => scroll('left')}
-          className="absolute left-4 top-1/2 mt-4 z-20 p-3 rounded-full bg-background/90 shadow-lg opacity-0 group-hover:opacity-100 transition-all hover:scale-110 hover:bg-primary"
+          className="scroll-btn scroll-btn-left"
+          aria-label="Scroll left"
         >
           <ChevronLeft className="w-6 h-6" />
         </button>
@@ -63,55 +89,26 @@ export function ContentRow({ title, movies, onMovieSelect }: ContentRowProps) {
       {canScrollRight && (
         <button
           onClick={() => scroll('right')}
-          className="absolute right-4 top-1/2 mt-4 z-20 p-3 rounded-full bg-background/90 shadow-lg opacity-0 group-hover:opacity-100 transition-all hover:scale-110 hover:bg-primary"
+          className="scroll-btn scroll-btn-right"
+          aria-label="Scroll right"
         >
           <ChevronRight className="w-6 h-6" />
         </button>
       )}
 
-      {/* Movies Row */}
-      <div
-        ref={rowRef}
-        className="flex gap-3 overflow-x-auto px-tv-gutter scroll-smooth"
-        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-      >
+      {/* Movies Row - CSS containment for performance */}
+      <div ref={rowRef} className="content-row-scroll">
         {movies.map((movie, index) => (
-          <div
+          <MovieCard
             key={movie._id}
-            className={`movie-card flex-shrink-0 w-[180px] h-[270px] cursor-pointer ${focusedIndex === index ? 'focused' : ''}`}
-            onClick={() => handleMovieClick(movie)}
-            onMouseEnter={() => {
-              setFocusedIndex(index);
-              onMovieSelect?.(movie);
-            }}
-            onMouseLeave={() => setFocusedIndex(-1)}
-            onFocus={() => {
-              setFocusedIndex(index);
-              onMovieSelect?.(movie);
-            }}
-            onBlur={() => setFocusedIndex(-1)}
-            tabIndex={0}
-          >
-            <img
-              src={movieRepository.getImageUrl(movie.poster_url)}
-              alt={movie.name}
-              className="movie-card-image"
-              loading="lazy"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = '/placeholder.svg';
-              }}
-            />
-            <div className="movie-card-overlay flex flex-col justify-end p-3">
-              <span className="quality-badge w-fit mb-2 text-xs">{movie.quality || 'HD'}</span>
-              <h3 className="text-sm font-semibold line-clamp-2 mb-1">{movie.name}</h3>
-              <p className="text-xs text-muted-foreground">{movie.year}</p>
-              {movie.episode_current && (
-                <p className="text-xs text-primary mt-1">{movie.episode_current}</p>
-              )}
-            </div>
-          </div>
+            movie={movie}
+            isFocused={focusedIndex === index}
+            onFocus={() => handleFocus(index, movie)}
+            onBlur={handleBlur}
+            onSelect={() => onMovieSelect?.(movie)}
+          />
         ))}
       </div>
     </div>
   );
-}
+});

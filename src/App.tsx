@@ -3,9 +3,33 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { Index, MovieDetail, Watch, Category, NotFound } from "@/presentation/pages";
+import { lazy, Suspense } from "react";
 
-const queryClient = new QueryClient();
+// Lazy load all pages for better initial load
+const Index = lazy(() => import("@/presentation/pages/Index"));
+const MovieDetail = lazy(() => import("@/presentation/pages/MovieDetail"));
+const Watch = lazy(() => import("@/presentation/pages/Watch"));
+const Category = lazy(() => import("@/presentation/pages/Category"));
+const NotFound = lazy(() => import("@/presentation/pages/NotFound"));
+
+// Loading fallback - minimal for TV
+const PageLoader = () => (
+  <div className="min-h-screen bg-background flex items-center justify-center">
+    <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+  </div>
+);
+
+// Optimized query client for TV
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000, // 5 minutes
+      gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
+      refetchOnWindowFocus: false, // TV doesn't have window focus changes
+      retry: 1, // Reduce retries for faster failure feedback
+    },
+  },
+});
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -13,13 +37,15 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/movie/:slug" element={<MovieDetail />} />
-          <Route path="/watch/:slug" element={<Watch />} />
-          <Route path="/category/:slug" element={<Category />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/movie/:slug" element={<MovieDetail />} />
+            <Route path="/watch/:slug" element={<Watch />} />
+            <Route path="/category/:slug" element={<Category />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
