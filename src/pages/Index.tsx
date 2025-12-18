@@ -1,7 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { HeroSection, ContentRow } from '@/components/tv/ContentRow';
-import { fetchNewMovies, fetchSingleMovies, fetchSeriesMovies, Movie } from '@/services/movieApi';
+import { SearchModal } from '@/components/tv/SearchModal';
+import { 
+  fetchNewMovies, 
+  fetchSingleMovies, 
+  fetchSeriesMovies, 
+  fetchMoviesByCategory,
+  Movie,
+  POPULAR_CATEGORIES 
+} from '@/services/movieApi';
 import { useRemoteNavigation } from '@/hooks/useRemoteNavigation';
 import { Search, Film } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -9,8 +17,9 @@ import { useNavigate } from 'react-router-dom';
 const Index = () => {
   const navigate = useNavigate();
   const [heroMovie, setHeroMovie] = useState<Movie | null>(null);
+  const [showSearch, setShowSearch] = useState(false);
 
-  // Fetch data
+  // Fetch main data
   const { data: newMovies } = useQuery({
     queryKey: ['newMovies'],
     queryFn: () => fetchNewMovies(1),
@@ -26,6 +35,32 @@ const Index = () => {
     queryFn: () => fetchSeriesMovies(1),
   });
 
+  // Fetch category data
+  const { data: actionMovies } = useQuery({
+    queryKey: ['category', 'hanh-dong'],
+    queryFn: () => fetchMoviesByCategory('hanh-dong', 1),
+  });
+
+  const { data: horrorMovies } = useQuery({
+    queryKey: ['category', 'kinh-di'],
+    queryFn: () => fetchMoviesByCategory('kinh-di', 1),
+  });
+
+  const { data: romanceMovies } = useQuery({
+    queryKey: ['category', 'tinh-cam'],
+    queryFn: () => fetchMoviesByCategory('tinh-cam', 1),
+  });
+
+  const { data: comedyMovies } = useQuery({
+    queryKey: ['category', 'hai-huoc'],
+    queryFn: () => fetchMoviesByCategory('hai-huoc', 1),
+  });
+
+  const { data: scifiMovies } = useQuery({
+    queryKey: ['category', 'vien-tuong'],
+    queryFn: () => fetchMoviesByCategory('vien-tuong', 1),
+  });
+
   // Set hero movie
   useEffect(() => {
     if (newMovies?.items?.[0] && !heroMovie) {
@@ -36,7 +71,14 @@ const Index = () => {
   // Remote navigation
   useRemoteNavigation({
     onBack: () => {
-      // Handle back - could show exit dialog
+      if (showSearch) {
+        setShowSearch(false);
+      }
+    },
+    onColorKey: (color) => {
+      if (color === 'red') {
+        setShowSearch(true);
+      }
     },
   });
 
@@ -53,14 +95,24 @@ const Index = () => {
             <button className="text-tv-base font-medium hover:text-primary transition-colors">
               Trang Chủ
             </button>
-            <button className="text-tv-base text-muted-foreground hover:text-foreground transition-colors">
+            <button 
+              onClick={() => navigate('/category/phim-le')}
+              className="text-tv-base text-muted-foreground hover:text-foreground transition-colors"
+            >
               Phim Lẻ
             </button>
-            <button className="text-tv-base text-muted-foreground hover:text-foreground transition-colors">
+            <button 
+              onClick={() => navigate('/category/phim-bo')}
+              className="text-tv-base text-muted-foreground hover:text-foreground transition-colors"
+            >
               Phim Bộ
             </button>
-            <button className="text-tv-base text-muted-foreground hover:text-foreground transition-colors">
-              <Search className="w-6 h-6" />
+            <button 
+              onClick={() => setShowSearch(true)}
+              className="text-tv-base text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
+            >
+              <Search className="w-5 h-5" />
+              <span className="text-sm">(Đỏ)</span>
             </button>
           </nav>
         </div>
@@ -70,11 +122,35 @@ const Index = () => {
       <HeroSection movie={heroMovie} />
 
       {/* Content Rows */}
-      <main className="-mt-20 relative z-10 pb-20 space-y-8">
+      <main className="-mt-20 relative z-10 pb-20 space-y-6">
         {newMovies?.items && (
           <ContentRow 
             title="🔥 Phim Mới Cập Nhật" 
             movies={newMovies.items} 
+            onMovieSelect={setHeroMovie}
+          />
+        )}
+        
+        {actionMovies?.items && (
+          <ContentRow 
+            title="💥 Hành Động" 
+            movies={actionMovies.items}
+            onMovieSelect={setHeroMovie}
+          />
+        )}
+
+        {seriesMovies?.items && (
+          <ContentRow 
+            title="📺 Phim Bộ Đang Hot" 
+            movies={seriesMovies.items}
+            onMovieSelect={setHeroMovie}
+          />
+        )}
+
+        {horrorMovies?.items && (
+          <ContentRow 
+            title="👻 Kinh Dị" 
+            movies={horrorMovies.items}
             onMovieSelect={setHeroMovie}
           />
         )}
@@ -86,11 +162,27 @@ const Index = () => {
             onMovieSelect={setHeroMovie}
           />
         )}
-        
-        {seriesMovies?.items && (
+
+        {romanceMovies?.items && (
           <ContentRow 
-            title="📺 Phim Bộ Đang Hot" 
-            movies={seriesMovies.items}
+            title="💕 Tình Cảm" 
+            movies={romanceMovies.items}
+            onMovieSelect={setHeroMovie}
+          />
+        )}
+
+        {comedyMovies?.items && (
+          <ContentRow 
+            title="😂 Hài Hước" 
+            movies={comedyMovies.items}
+            onMovieSelect={setHeroMovie}
+          />
+        )}
+
+        {scifiMovies?.items && (
+          <ContentRow 
+            title="🚀 Viễn Tưởng" 
+            movies={scifiMovies.items}
             onMovieSelect={setHeroMovie}
           />
         )}
@@ -101,9 +193,13 @@ const Index = () => {
         <div className="flex justify-center gap-8 text-sm text-muted-foreground">
           <span>◀▶ Di chuyển</span>
           <span>⏎ Chọn</span>
+          <span>🔴 Tìm kiếm</span>
           <span>⮌ Quay lại</span>
         </div>
       </footer>
+
+      {/* Search Modal */}
+      <SearchModal isOpen={showSearch} onClose={() => setShowSearch(false)} />
     </div>
   );
 };
