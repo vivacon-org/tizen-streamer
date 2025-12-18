@@ -181,7 +181,11 @@ export default function Watch() {
       if (showEpisodeList) {
         setShowEpisodeList(false);
       } else {
-        navigate(-1);
+        if (window.history.length > 1) {
+          navigate(-1);
+        } else {
+          navigate(`/movie/${slug}`);
+        }
       }
     },
     onNavigate: (dir) => {
@@ -318,7 +322,15 @@ export default function Watch() {
         >
           <div className="flex items-center gap-4">
             <button 
-              onClick={(e) => { e.stopPropagation(); navigate(-1); }} 
+              onClick={(e) => { 
+                e.stopPropagation(); 
+                // Try to go back, or go to movie detail if no history
+                if (window.history.length > 1) {
+                  navigate(-1);
+                } else {
+                  navigate(`/movie/${slug}`);
+                }
+              }} 
               className="p-2 hover:bg-white/10 rounded-full transition-colors"
             >
               <ArrowLeft className="w-6 h-6" />
