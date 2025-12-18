@@ -300,22 +300,27 @@ export default function Watch() {
         {/* Top Bar */}
         <div className="absolute top-0 left-0 right-0 p-6 bg-gradient-to-b from-black/90 to-transparent pointer-events-auto">
           <div className="flex items-center gap-4">
-            <button onClick={() => navigate(-1)} className="p-2 hover:bg-white/10 rounded-full transition-colors">
+            <button 
+              onClick={(e) => { e.stopPropagation(); navigate(-1); }} 
+              className="p-2 hover:bg-white/10 rounded-full transition-colors"
+            >
               <ArrowLeft className="w-6 h-6" />
             </button>
             <div className="flex-1">
               <h1 className="text-tv-xl font-semibold">{data.movie.name}</h1>
               {currentEpisode && <p className="text-muted-foreground">{currentEpisode.name}</p>}
             </div>
-            {episodes.length > 1 && (
+            {/* Server/Version selector - vietsub, thuyết minh, lồng tiếng */}
+            {episodes.length > 0 && (
               <select
                 value={selectedServer}
+                onClick={(e) => e.stopPropagation()}
                 onChange={(e) => {
                   setSelectedServer(parseInt(e.target.value));
                   setCurrentEp(0);
                   setIsLoading(true);
                 }}
-                className="bg-secondary/80 px-4 py-2 rounded-lg text-sm"
+                className="bg-secondary/80 px-4 py-2 rounded-lg text-sm cursor-pointer"
               >
                 {episodes.map((server, idx) => (
                   <option key={idx} value={idx}>{server.server_name}</option>
@@ -323,12 +328,15 @@ export default function Watch() {
               </select>
             )}
             <button 
-              onClick={() => setShowEpisodeList(!showEpisodeList)}
+              onClick={(e) => { e.stopPropagation(); setShowEpisodeList(!showEpisodeList); }}
               className="p-2 hover:bg-white/10 rounded-full transition-colors"
             >
               <List className="w-6 h-6" />
             </button>
-            <button onClick={toggleFullscreen} className="p-2 hover:bg-white/10 rounded-full transition-colors">
+            <button 
+              onClick={(e) => { e.stopPropagation(); toggleFullscreen(); }} 
+              className="p-2 hover:bg-white/10 rounded-full transition-colors"
+            >
               <Maximize className="w-6 h-6" />
             </button>
           </div>
