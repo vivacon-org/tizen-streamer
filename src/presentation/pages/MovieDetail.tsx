@@ -236,9 +236,12 @@ export default function MovieDetail() {
               {movie.lang && (
                 <span className="category-badge">{getLangLabel(movie.lang)}</span>
               )}
-              <span className="category-badge flex items-center gap-1">
+              <button 
+                onClick={() => navigate(`/search?year=${movie.year}`)}
+                className="category-badge flex items-center gap-1 hover:bg-primary hover:text-primary-foreground transition-colors cursor-pointer"
+              >
                 <Calendar className="w-4 h-4" /> {movie.year}
-              </span>
+              </button>
               {movie.time && (
                 <span className="category-badge flex items-center gap-1">
                   <Clock className="w-4 h-4" /> {getTimeLabel(movie.time)}
@@ -302,9 +305,17 @@ export default function MovieDetail() {
             {movie.director && movie.director.length > 0 && movie.director[0] && (
               <div className="flex items-start gap-2 mb-4">
                 <Video className="w-5 h-5 text-muted-foreground mt-0.5" />
-                <div>
+                <div className="flex flex-wrap gap-1">
                   <span className="text-muted-foreground">{t('detail.director')}: </span>
-                  <span>{movie.director.filter(Boolean).join(', ')}</span>
+                  {movie.director.filter(Boolean).map((director, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => navigate(`/search?keyword=${encodeURIComponent(director)}`)}
+                      className="hover:text-primary hover:underline transition-colors"
+                    >
+                      {director}{idx < movie.director.filter(Boolean).length - 1 ? ',' : ''}
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
@@ -313,9 +324,18 @@ export default function MovieDetail() {
             {movie.actor && movie.actor.length > 0 && movie.actor[0] && (
               <div className="flex items-start gap-2 mb-6">
                 <Users className="w-5 h-5 text-muted-foreground mt-0.5" />
-                <div>
+                <div className="flex flex-wrap gap-1">
                   <span className="text-muted-foreground">{t('detail.actors')}: </span>
-                  <span className="line-clamp-2">{movie.actor.filter(Boolean).join(', ')}</span>
+                  {movie.actor.filter(Boolean).slice(0, 10).map((actor, idx, arr) => (
+                    <button
+                      key={idx}
+                      onClick={() => navigate(`/search?keyword=${encodeURIComponent(actor)}`)}
+                      className="hover:text-primary hover:underline transition-colors"
+                    >
+                      {actor}{idx < arr.length - 1 ? ',' : ''}
+                    </button>
+                  ))}
+                  {movie.actor.filter(Boolean).length > 10 && <span className="text-muted-foreground">...</span>}
                 </div>
               </div>
             )}
