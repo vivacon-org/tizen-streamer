@@ -8,7 +8,7 @@ import {
   Play, ArrowLeft, Star, Clock, Calendar, Users, 
   Video, Globe, Tag, Film, Volume2, VolumeX, X
 } from 'lucide-react';
-import { useRemoteNavigation } from '@/presentation/hooks';
+import { useRemoteNavigation, useLocalizedMovie } from '@/presentation/hooks';
 import { config } from '@/config';
 
 // Engaging Poster Component with countdown and hover effects
@@ -180,6 +180,7 @@ export default function MovieDetail() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { getMovieName, getSecondaryName } = useLocalizedMovie();
   const repository = useMovieRepository();
   const [showTrailer, setShowTrailer] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
@@ -310,8 +311,8 @@ export default function MovieDetail() {
 
           {/* Info */}
           <div className="flex-1 max-w-4xl">
-            <h1 className="text-tv-4xl font-bold mb-2">{movie.name}</h1>
-            <p className="text-tv-xl text-muted-foreground mb-6">{movie.origin_name}</p>
+            <h1 className="text-tv-4xl font-bold mb-2">{getMovieName(movie)}</h1>
+            <p className="text-tv-xl text-muted-foreground mb-6">{getSecondaryName(movie)}</p>
 
             {/* Meta badges */}
             <div className="flex flex-wrap gap-3 mb-6">
