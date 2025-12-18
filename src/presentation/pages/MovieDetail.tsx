@@ -1,16 +1,21 @@
+// Enhanced Movie Detail Page with more information
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { movieRepository } from '@/infrastructure/api';
-import { Play, ArrowLeft, Star, Clock, Calendar } from 'lucide-react';
+import { useMovieRepository } from '@/presentation/context/ProviderContext';
+import { 
+  Play, ArrowLeft, Star, Clock, Calendar, Users, 
+  Video, Globe, Tag, Film, ExternalLink 
+} from 'lucide-react';
 import { useRemoteNavigation } from '@/presentation/hooks';
 
 export default function MovieDetail() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const repository = useMovieRepository();
 
   const { data, isLoading } = useQuery({
     queryKey: ['movie', slug],
-    queryFn: () => movieRepository.fetchMovieDetail(slug!),
+    queryFn: () => repository.fetchMovieDetail(slug!),
     enabled: !!slug,
   });
 
@@ -28,16 +33,19 @@ export default function MovieDetail() {
 
   const { movie, episodes } = data;
 
+  // Parse content - remove HTML tags
+  const cleanContent = movie.content?.replace(/<[^>]*>/g, '') || '';
+
   return (
     <div className="min-h-screen bg-background">
-      {/* Background */}
+      {/* Background - using thumb for performance */}
       <div className="fixed inset-0 z-0">
         <img
-          src={movieRepository.getImageUrl(movie.thumb_url)}
-          alt={movie.name}
-          className="w-full h-full object-cover opacity-30 blur-xl"
+          src={repository.getImageUrl(movie.thumb_url)}
+          alt=""
+          className="w-full h-full object-cover opacity-20"
         />
-        <div className="absolute inset-0 bg-background/80" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/95 to-background/80" />
       </div>
 
       {/* Content */}
@@ -55,20 +63,40 @@ export default function MovieDetail() {
           {/* Poster */}
           <div className="flex-shrink-0">
             <img
-              src={movieRepository.getImageUrl(movie.poster_url)}
+              src={repository.getImageUrl(movie.poster_url)}
               alt={movie.name}
               className="w-[300px] h-[450px] object-cover rounded-xl shadow-card"
             />
+            
+            {/* Trailer button */}
+            {movie.trailer_url && (
+              <a
+                href={movie.trailer_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 w-full flex items-center justify-center gap-2 px-4 py-3 
+                           rounded-lg bg-secondary hover:bg-secondary/80 transition-colors"
+              >
+                <Video className="w-5 h-5" />
+                Xem Trailer
+                <ExternalLink className="w-4 h-4" />
+              </a>
+            )}
           </div>
 
           {/* Info */}
-          <div className="flex-1 max-w-3xl">
+          <div className="flex-1 max-w-4xl">
             <h1 className="text-tv-4xl font-bold mb-2">{movie.name}</h1>
             <p className="text-tv-xl text-muted-foreground mb-6">{movie.origin_name}</p>
 
-            {/* Meta */}
-            <div className="flex flex-wrap gap-4 mb-6">
-              <span className="quality-badge text-base">{movie.quality}</span>
+            {/* Meta badges */}
+            <div className="flex flex-wrap gap-3 mb-6">
+              {movie.quality && (
+                <span className="quality-badge text-base">{movie.quality}</span>
+              )}
+              {movie.lang && (
+                <span className="category-badge">{movie.lang}</span>
+              )}
               <span className="category-badge flex items-center gap-1">
                 <Calendar className="w-4 h-4" /> {movie.year}
               </span>
@@ -78,23 +106,90 @@ export default function MovieDetail() {
                 </span>
               )}
               {movie.tmdb?.vote_average && movie.tmdb.vote_average > 0 && (
+                <span className="category-badge flex items-center gap-1 bg-yellow-500/20 text-yellow-400">
+                  <Star className="w-4 h-4" /> {movie.tmdb.vote_average.toFixed(1)}/10
+                </span>
+              )}
+              {movie.episode_current && (
                 <span className="category-badge flex items-center gap-1">
-                  <Star className="w-4 h-4 text-yellow-500" /> {movie.tmdb.vote_average.toFixed(1)}
+                  <Film className="w-4 h-4" /> {movie.episode_current}
+                  {movie.episode_total && ` / ${movie.episode_total}`}
+                </span>
+              )}
+              {movie.status && (
+                <span className={`category-badge ${movie.status === 'completed' ? 'bg-green-500/20 text-green-400' : ''}`}>
+                  {movie.status === 'completed' ? 'Hoàn thành' : movie.status}
                 </span>
               )}
             </div>
 
             {/* Categories */}
-            <div className="flex flex-wrap gap-2 mb-6">
-              {movie.category?.map((cat) => (
-                <span key={cat.id} className="category-badge">{cat.name}</span>
-              ))}
-            </div>
+            {movie.category && movie.category.length > 0 && (
+              <div className="flex items-start gap-2 mb-4">
+                <Tag className="w-5 h-5 text-muted-foreground mt-0.5" />
+                <div className="flex flex-wrap gap-2">
+                  {movie.category.map((cat) => (
+                    <button
+                      key={cat.id}
+                      onClick={() => navigate(`/category/${cat.slug}`)}
+                      className="category-badge hover:bg-primary hover:text-primary-foreground transition-colors"
+                    >
+                      {cat.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Countries */}
+            {movie.country && movie.country.length > 0 && (
+              <div className="flex items-start gap-2 mb-4">
+                <Globe className="w-5 h-5 text-muted-foreground mt-0.5" />
+                <div className="flex flex-wrap gap-2">
+                  {movie.country.map((c) => (
+                    <button
+                      key={c.id}
+                      onClick={() => navigate(`/country/${c.slug}`)}
+                      className="category-badge hover:bg-primary hover:text-primary-foreground transition-colors"
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Directors */}
+            {movie.director && movie.director.length > 0 && movie.director[0] && (
+              <div className="flex items-start gap-2 mb-4">
+                <Video className="w-5 h-5 text-muted-foreground mt-0.5" />
+                <div>
+                  <span className="text-muted-foreground">Đạo diễn: </span>
+                  <span>{movie.director.filter(Boolean).join(', ')}</span>
+                </div>
+              </div>
+            )}
+
+            {/* Actors */}
+            {movie.actor && movie.actor.length > 0 && movie.actor[0] && (
+              <div className="flex items-start gap-2 mb-6">
+                <Users className="w-5 h-5 text-muted-foreground mt-0.5" />
+                <div>
+                  <span className="text-muted-foreground">Diễn viên: </span>
+                  <span className="line-clamp-2">{movie.actor.filter(Boolean).join(', ')}</span>
+                </div>
+              </div>
+            )}
 
             {/* Description */}
-            <p className="text-tv-base text-muted-foreground mb-8 line-clamp-4">
-              {movie.content}
-            </p>
+            {cleanContent && (
+              <div className="mb-8">
+                <h3 className="text-tv-lg font-semibold mb-3">Nội dung phim</h3>
+                <p className="text-tv-base text-muted-foreground leading-relaxed">
+                  {cleanContent}
+                </p>
+              </div>
+            )}
 
             {/* Actions */}
             <div className="flex gap-4 mb-8">
@@ -108,20 +203,33 @@ export default function MovieDetail() {
             </div>
 
             {/* Episodes */}
-            {episodes.length > 0 && episodes[0].server_data.length > 1 && (
+            {episodes.length > 0 && (
               <div>
-                <h3 className="text-tv-lg font-semibold mb-4">Danh sách tập</h3>
-                <div className="flex flex-wrap gap-2">
-                  {episodes[0].server_data.map((ep, idx) => (
-                    <button
-                      key={ep.slug}
-                      onClick={() => navigate(`/watch/${slug}?ep=${idx}`)}
-                      className="px-4 py-2 rounded-lg bg-secondary hover:bg-primary hover:text-primary-foreground transition-colors"
-                    >
-                      {ep.name}
-                    </button>
-                  ))}
-                </div>
+                <h3 className="text-tv-lg font-semibold mb-4">
+                  Danh sách tập ({episodes[0].server_data.length} tập)
+                </h3>
+                {episodes.map((server, serverIdx) => (
+                  <div key={serverIdx} className="mb-4">
+                    {episodes.length > 1 && (
+                      <p className="text-sm text-muted-foreground mb-2">
+                        {server.server_name}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {server.server_data.map((ep, idx) => (
+                        <button
+                          key={ep.slug}
+                          onClick={() => navigate(`/watch/${slug}?ep=${idx}&server=${serverIdx}`)}
+                          className="px-4 py-2 rounded-lg bg-secondary hover:bg-primary 
+                                     hover:text-primary-foreground transition-colors
+                                     focus:outline-none focus:ring-2 focus:ring-primary"
+                        >
+                          {ep.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>

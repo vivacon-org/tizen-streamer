@@ -1,5 +1,5 @@
 // Abstract repository interface - platform independent
-import { Movie, MovieDetail, Category, PaginatedResult } from '../entities';
+import { Movie, MovieDetail, Category, PaginatedResult, Country } from '../entities';
 import { EpisodeServer } from '../entities/Episode';
 
 export interface IMovieRepository {
@@ -17,6 +17,7 @@ export interface IMovieRepository {
   // Search & categories
   searchMovies(keyword: string, page?: number): Promise<PaginatedResult<Movie>>;
   fetchCategories(): Promise<Category[]>;
+  fetchCountries(): Promise<Country[]>;
   
   // Image URL helper
   getImageUrl(path: string | undefined): string;
@@ -30,13 +31,24 @@ export const POPULAR_CATEGORIES: Category[] = [
   { id: '4', name: 'Tình Cảm', slug: 'tinh-cam' },
   { id: '5', name: 'Hài Hước', slug: 'hai-huoc' },
   { id: '6', name: 'Hình Sự', slug: 'hinh-su' },
+  { id: '7', name: 'Phiêu Lưu', slug: 'phieu-luu' },
+  { id: '8', name: 'Võ Thuật', slug: 'vo-thuat' },
+  { id: '9', name: 'Khoa Học', slug: 'khoa-hoc' },
+  { id: '10', name: 'Chiến Tranh', slug: 'chien-tranh' },
+  { id: '11', name: 'Tâm Lý', slug: 'tam-ly' },
+  { id: '12', name: 'Thần Thoại', slug: 'than-thoai' },
 ];
 
 // Popular countries constant
-export const POPULAR_COUNTRIES = [
+export const POPULAR_COUNTRIES: Country[] = [
   { id: '1', name: 'Hàn Quốc', slug: 'han-quoc' },
   { id: '2', name: 'Âu Mỹ', slug: 'au-my' },
   { id: '3', name: 'Trung Quốc', slug: 'trung-quoc' },
   { id: '4', name: 'Nhật Bản', slug: 'nhat-ban' },
   { id: '5', name: 'Thái Lan', slug: 'thai-lan' },
+  { id: '6', name: 'Đài Loan', slug: 'dai-loan' },
+  { id: '7', name: 'Hồng Kông', slug: 'hong-kong' },
+  { id: '8', name: 'Ấn Độ', slug: 'an-do' },
+  { id: '9', name: 'Anh', slug: 'anh' },
+  { id: '10', name: 'Pháp', slug: 'phap' },
 ];

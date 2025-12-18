@@ -3,7 +3,8 @@ import {
   IMovieRepository, 
   Movie, 
   MovieDetail, 
-  Category, 
+  Category,
+  Country,
   PaginatedResult,
   EpisodeServer 
 } from '@/domain';
@@ -110,6 +111,12 @@ export class PhimApiRepository implements IMovieRepository {
   async fetchCategories(): Promise<Category[]> {
     const response = await fetch(`${API_BASE}/the-loai`);
     if (!response.ok) throw new Error('Failed to fetch categories');
+    return response.json();
+  }
+
+  async fetchCountries(): Promise<Country[]> {
+    const response = await fetch(`${API_BASE}/quoc-gia`);
+    if (!response.ok) throw new Error('Failed to fetch countries');
     return response.json();
   }
 }

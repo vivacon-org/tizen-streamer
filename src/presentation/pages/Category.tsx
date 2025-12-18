@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { movieRepository } from "@/infrastructure/api";
+import { useMovieRepository } from "@/presentation/context/ProviderContext";
 import { Movie } from "@/domain/entities";
 import { ArrowLeft, Play, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ const categoryMap: Record<string, { title: string; type: 'type' | 'category'; ap
 const Category = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const repository = useMovieRepository();
   
   const categoryInfo = slug ? categoryMap[slug] : null;
   
@@ -43,9 +44,9 @@ const Category = () => {
     queryFn: async () => {
       if (!categoryInfo) return [];
       if (categoryInfo.type === 'type') {
-        return movieRepository.fetchMoviesByType(categoryInfo.apiSlug);
+        return repository.fetchMoviesByType(categoryInfo.apiSlug);
       }
-      const result = await movieRepository.fetchMoviesByCategory(categoryInfo.apiSlug);
+      const result = await repository.fetchMoviesByCategory(categoryInfo.apiSlug);
       return result.items;
     },
     enabled: !!categoryInfo,
@@ -56,7 +57,7 @@ const Category = () => {
   });
 
   const getImageUrl = (movie: Movie) => {
-    return movieRepository.getImageUrl(movie.poster_url) || movieRepository.getImageUrl(movie.thumb_url);
+    return repository.getImageUrl(movie.poster_url) || repository.getImageUrl(movie.thumb_url);
   };
 
   if (!categoryInfo) {

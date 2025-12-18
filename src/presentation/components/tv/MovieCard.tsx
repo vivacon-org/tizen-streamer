@@ -1,30 +1,49 @@
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { Movie } from '@/domain/entities';
 import { movieRepository } from '@/infrastructure/api';
 import { useNavigate } from 'react-router-dom';
 
-interface MovieCardProps {
+export interface MovieCardProps {
   movie: Movie;
-  isFocused: boolean;
-  onFocus: () => void;
-  onBlur: () => void;
-  onSelect: () => void;
+  isFocused?: boolean;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  onSelect?: () => void;
+  onClick?: () => void;
 }
 
 // Memoized movie card - only re-renders when props change
 export const MovieCard = memo(function MovieCard({ 
   movie, 
-  isFocused, 
-  onFocus, 
-  onBlur, 
-  onSelect 
+  isFocused: externalFocused, 
+  onFocus: externalOnFocus, 
+  onBlur: externalOnBlur, 
+  onSelect,
+  onClick, 
 }: MovieCardProps) {
   const navigate = useNavigate();
+  const [internalFocused, setInternalFocused] = useState(false);
+  
+  const isFocused = externalFocused ?? internalFocused;
   
   const handleClick = useCallback(() => {
-    onSelect();
-    navigate(`/movie/${movie.slug}`);
-  }, [movie.slug, navigate, onSelect]);
+    onSelect?.();
+    if (onClick) {
+      onClick();
+    } else {
+      navigate(`/movie/${movie.slug}`);
+    }
+  }, [movie.slug, navigate, onSelect, onClick]);
+
+  const handleFocus = useCallback(() => {
+    setInternalFocused(true);
+    externalOnFocus?.();
+  }, [externalOnFocus]);
+
+  const handleBlur = useCallback(() => {
+    setInternalFocused(false);
+    externalOnBlur?.();
+  }, [externalOnBlur]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
@@ -40,10 +59,10 @@ export const MovieCard = memo(function MovieCard({
     <div
       className={`movie-card-optimized ${isFocused ? 'focused' : ''}`}
       onClick={handleClick}
-      onMouseEnter={onFocus}
-      onMouseLeave={onBlur}
-      onFocus={onFocus}
-      onBlur={onBlur}
+      onMouseEnter={handleFocus}
+      onMouseLeave={handleBlur}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
       onKeyDown={handleKeyDown}
       tabIndex={0}
       role="button"
