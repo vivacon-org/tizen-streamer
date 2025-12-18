@@ -343,10 +343,14 @@ export default function Watch() {
                   setCurrentEp(0);
                   setIsLoading(true);
                 }}
-                className="bg-secondary/80 px-4 py-2 rounded-lg text-sm cursor-pointer"
+                className="bg-secondary/80 pl-4 pr-8 py-2 rounded-lg text-sm cursor-pointer appearance-none bg-no-repeat bg-right"
+                style={{
+                  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`,
+                  backgroundPosition: 'right 8px center',
+                }}
               >
                 {episodes.map((server, idx) => (
-                  <option key={idx} value={idx}>{server.server_name}</option>
+                  <option key={idx} value={idx} className="bg-secondary text-foreground">{server.server_name}</option>
                 ))}
               </select>
             )}
