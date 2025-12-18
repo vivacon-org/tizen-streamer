@@ -1,9 +1,10 @@
 // Remote navigation hook - uses platform abstraction
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 import { platformManager, StandardKeys } from '@/infrastructure/platform';
 
 interface RemoteNavigationOptions {
   onNavigate?: (direction: 'up' | 'down' | 'left' | 'right') => void;
+  onLongPress?: (direction: 'left' | 'right', isHolding: boolean) => void;
   onSelect?: () => void;
   onBack?: () => void;
   onPlay?: () => void;
@@ -16,79 +17,150 @@ interface RemoteNavigationOptions {
 }
 
 export function useRemoteNavigation(options: RemoteNavigationOptions) {
+  const holdingKeyRef = useRef<string | null>(null);
+  const holdTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const isLongPressRef = useRef(false);
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+
+  const startLongPress = useCallback((direction: 'left' | 'right') => {
+    if (holdTimerRef.current) return;
+    
+    holdTimerRef.current = setTimeout(() => {
+      isLongPressRef.current = true;
+      optionsRef.current.onLongPress?.(direction, true);
+    }, 300); // 300ms to trigger long press
+  }, []);
+
+  const stopLongPress = useCallback((direction: 'left' | 'right') => {
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    if (isLongPressRef.current) {
+      optionsRef.current.onLongPress?.(direction, false);
+      isLongPressRef.current = false;
+    }
+  }, []);
+
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
     const platform = platformManager.currentPlatform;
     const keyCode = event.keyCode;
+    const key = event.key;
     
     // Back button handling
-    if (keyCode === platform.getKeyCode(StandardKeys.BACK) || event.key === 'Backspace' || event.key === 'Escape') {
+    if (keyCode === platform.getKeyCode(StandardKeys.BACK) || key === 'Backspace' || key === 'Escape') {
       event.preventDefault();
-      options.onBack?.();
+      optionsRef.current.onBack?.();
       return;
     }
 
-    // Navigation
-    if (keyCode === platform.getKeyCode(StandardKeys.UP) || event.key === 'ArrowUp') {
-      options.onNavigate?.('up');
+    // Navigation with long-press support for left/right
+    if (keyCode === platform.getKeyCode(StandardKeys.UP) || key === 'ArrowUp') {
+      optionsRef.current.onNavigate?.('up');
     }
-    if (keyCode === platform.getKeyCode(StandardKeys.DOWN) || event.key === 'ArrowDown') {
-      options.onNavigate?.('down');
+    if (keyCode === platform.getKeyCode(StandardKeys.DOWN) || key === 'ArrowDown') {
+      optionsRef.current.onNavigate?.('down');
     }
-    if (keyCode === platform.getKeyCode(StandardKeys.LEFT) || event.key === 'ArrowLeft') {
-      options.onNavigate?.('left');
+    
+    // Left - with long press detection
+    if (keyCode === platform.getKeyCode(StandardKeys.LEFT) || key === 'ArrowLeft') {
+      if (holdingKeyRef.current !== 'left') {
+        holdingKeyRef.current = 'left';
+        startLongPress('left');
+        // Single press seek
+        if (!isLongPressRef.current) {
+          optionsRef.current.onNavigate?.('left');
+        }
+      } else if (isLongPressRef.current) {
+        // Holding - continuous seek callback already running via interval
+        optionsRef.current.onLongPress?.('left', true);
+      }
     }
-    if (keyCode === platform.getKeyCode(StandardKeys.RIGHT) || event.key === 'ArrowRight') {
-      options.onNavigate?.('right');
+    
+    // Right - with long press detection  
+    if (keyCode === platform.getKeyCode(StandardKeys.RIGHT) || key === 'ArrowRight') {
+      if (holdingKeyRef.current !== 'right') {
+        holdingKeyRef.current = 'right';
+        startLongPress('right');
+        // Single press seek
+        if (!isLongPressRef.current) {
+          optionsRef.current.onNavigate?.('right');
+        }
+      } else if (isLongPressRef.current) {
+        // Holding - trigger continuous seek
+        optionsRef.current.onLongPress?.('right', true);
+      }
     }
 
     // Select/Enter
-    if (keyCode === platform.getKeyCode(StandardKeys.ENTER) || event.key === 'Enter') {
-      options.onSelect?.();
+    if (keyCode === platform.getKeyCode(StandardKeys.ENTER) || key === 'Enter') {
+      optionsRef.current.onSelect?.();
     }
 
     // Media keys
     if (keyCode === platform.getKeyCode(StandardKeys.PLAY)) {
-      options.onPlay?.();
+      optionsRef.current.onPlay?.();
     }
     if (keyCode === platform.getKeyCode(StandardKeys.PAUSE)) {
-      options.onPause?.();
+      optionsRef.current.onPause?.();
     }
-    if (keyCode === platform.getKeyCode(StandardKeys.PLAY_PAUSE) || event.key === ' ') {
+    if (keyCode === platform.getKeyCode(StandardKeys.PLAY_PAUSE) || key === ' ') {
       event.preventDefault();
-      options.onPlayPause?.();
+      optionsRef.current.onPlayPause?.();
     }
     if (keyCode === platform.getKeyCode(StandardKeys.STOP)) {
-      options.onStop?.();
+      optionsRef.current.onStop?.();
     }
     if (keyCode === platform.getKeyCode(StandardKeys.REWIND)) {
-      options.onRewind?.();
+      optionsRef.current.onRewind?.();
     }
     if (keyCode === platform.getKeyCode(StandardKeys.FAST_FORWARD)) {
-      options.onFastForward?.();
+      optionsRef.current.onFastForward?.();
     }
 
     // Color keys
     if (keyCode === platform.getKeyCode(StandardKeys.RED)) {
-      options.onColorKey?.('red');
+      optionsRef.current.onColorKey?.('red');
     }
     if (keyCode === platform.getKeyCode(StandardKeys.GREEN)) {
-      options.onColorKey?.('green');
+      optionsRef.current.onColorKey?.('green');
     }
     if (keyCode === platform.getKeyCode(StandardKeys.YELLOW)) {
-      options.onColorKey?.('yellow');
+      optionsRef.current.onColorKey?.('yellow');
     }
     if (keyCode === platform.getKeyCode(StandardKeys.BLUE)) {
-      options.onColorKey?.('blue');
+      optionsRef.current.onColorKey?.('blue');
     }
-  }, [options]);
+  }, [startLongPress]);
+
+  const handleKeyUp = useCallback((event: KeyboardEvent) => {
+    const platform = platformManager.currentPlatform;
+    const keyCode = event.keyCode;
+    const key = event.key;
+
+    if ((keyCode === platform.getKeyCode(StandardKeys.LEFT) || key === 'ArrowLeft') && holdingKeyRef.current === 'left') {
+      stopLongPress('left');
+      holdingKeyRef.current = null;
+    }
+    if ((keyCode === platform.getKeyCode(StandardKeys.RIGHT) || key === 'ArrowRight') && holdingKeyRef.current === 'right') {
+      stopLongPress('right');
+      holdingKeyRef.current = null;
+    }
+  }, [stopLongPress]);
 
   useEffect(() => {
     // Initialize platform
     platformManager.initialize();
     
     window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      if (holdTimerRef.current) {
+        clearTimeout(holdTimerRef.current);
+      }
     };
-  }, [handleKeyDown]);
+  }, [handleKeyDown, handleKeyUp]);
 }
