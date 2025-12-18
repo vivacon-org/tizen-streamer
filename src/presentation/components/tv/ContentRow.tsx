@@ -73,11 +73,21 @@ export const ContentRow = memo(function ContentRow({
 
   const scroll = useCallback((direction: 'left' | 'right') => {
     if (!rowRef.current) return;
-    const scrollAmount = rowRef.current.clientWidth * 0.75;
-    rowRef.current.scrollBy({ 
-      left: direction === 'left' ? -scrollAmount : scrollAmount, 
-      behavior: 'smooth' 
-    });
+    const { scrollLeft, scrollWidth, clientWidth } = rowRef.current;
+    const scrollAmount = clientWidth * 0.75;
+    
+    if (direction === 'right' && scrollLeft + clientWidth >= scrollWidth - 50) {
+      // At end, loop to start
+      rowRef.current.scrollTo({ left: 0, behavior: 'smooth' });
+    } else if (direction === 'left' && scrollLeft <= 50) {
+      // At start, loop to end
+      rowRef.current.scrollTo({ left: scrollWidth, behavior: 'smooth' });
+    } else {
+      rowRef.current.scrollBy({ 
+        left: direction === 'left' ? -scrollAmount : scrollAmount, 
+        behavior: 'smooth' 
+      });
+    }
   }, []);
 
   const handleFocus = useCallback((index: number, movie: Movie) => {

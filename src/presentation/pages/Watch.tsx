@@ -1,9 +1,10 @@
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
-import { ArrowLeft, Maximize, SkipBack, SkipForward, Loader2, List, X } from 'lucide-react';
+import { ArrowLeft, Maximize, SkipBack, SkipForward, Loader2, List, X, Play, Pause, RotateCcw, RotateCw, Volume2, VolumeX } from 'lucide-react';
 import { useRemoteNavigation } from '@/presentation/hooks';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
+import Hls from 'hls.js';
 
 export default function Watch() {
   const { slug } = useParams<{ slug: string }>();
@@ -11,13 +12,20 @@ export default function Watch() {
   const navigate = useNavigate();
   const repository = useMovieRepository();
   const containerRef = useRef<HTMLDivElement>(null);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const hlsRef = useRef<Hls | null>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
   
   const [showControls, setShowControls] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [currentEp, setCurrentEp] = useState(parseInt(searchParams.get('ep') || '0'));
   const [selectedServer, setSelectedServer] = useState(0);
   const [showEpisodeList, setShowEpisodeList] = useState(false);
+  const [useIframe, setUseIframe] = useState(false);
 
   const { data, isLoading: isDataLoading } = useQuery({
     queryKey: ['movie', slug],
@@ -30,14 +38,138 @@ export default function Watch() {
   const serverEpisodes = currentServer?.server_data || [];
   const currentEpisode = serverEpisodes[currentEp];
 
+  // Initialize HLS player
+  useEffect(() => {
+    if (!currentEpisode || !videoRef.current) return;
+    
+    const videoUrl = currentEpisode.link_m3u8;
+    
+    // If no m3u8 link, fallback to iframe
+    if (!videoUrl) {
+      setUseIframe(true);
+      setIsLoading(false);
+      return;
+    }
+    
+    setUseIframe(false);
+    
+    // Cleanup previous HLS instance
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+    }
+
+    if (Hls.isSupported()) {
+      const hls = new Hls({
+        enableWorker: true,
+        lowLatencyMode: false,
+        maxBufferLength: 30,
+        maxMaxBufferLength: 60,
+      });
+      
+      hls.loadSource(videoUrl);
+      hls.attachMedia(videoRef.current);
+      
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        setIsLoading(false);
+        videoRef.current?.play().catch(() => {});
+      });
+      
+      hls.on(Hls.Events.ERROR, (_, data) => {
+        if (data.fatal) {
+          // Fallback to iframe on fatal error
+          setUseIframe(true);
+          setIsLoading(false);
+        }
+      });
+      
+      hlsRef.current = hls;
+    } else if (videoRef.current.canPlayType('application/vnd.apple.mpegurl')) {
+      // Safari native HLS
+      videoRef.current.src = videoUrl;
+      setIsLoading(false);
+    } else {
+      setUseIframe(true);
+      setIsLoading(false);
+    }
+
+    return () => {
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+    };
+  }, [currentEpisode]);
+
+  // Video event handlers
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || useIframe) return;
+
+    const handleTimeUpdate = () => setCurrentTime(video.currentTime);
+    const handleDurationChange = () => setDuration(video.duration);
+    const handlePlay = () => setIsPlaying(true);
+    const handlePause = () => setIsPlaying(false);
+    const handleWaiting = () => setIsLoading(true);
+    const handleCanPlay = () => setIsLoading(false);
+
+    video.addEventListener('timeupdate', handleTimeUpdate);
+    video.addEventListener('durationchange', handleDurationChange);
+    video.addEventListener('play', handlePlay);
+    video.addEventListener('pause', handlePause);
+    video.addEventListener('waiting', handleWaiting);
+    video.addEventListener('canplay', handleCanPlay);
+
+    return () => {
+      video.removeEventListener('timeupdate', handleTimeUpdate);
+      video.removeEventListener('durationchange', handleDurationChange);
+      video.removeEventListener('play', handlePlay);
+      video.removeEventListener('pause', handlePause);
+      video.removeEventListener('waiting', handleWaiting);
+      video.removeEventListener('canplay', handleCanPlay);
+    };
+  }, [useIframe]);
+
   // Auto-hide controls
   useEffect(() => {
     let timeout: NodeJS.Timeout;
-    if (showControls && !showEpisodeList) {
-      timeout = setTimeout(() => setShowControls(false), 5000);
+    if (showControls && !showEpisodeList && isPlaying) {
+      timeout = setTimeout(() => setShowControls(false), 4000);
     }
     return () => clearTimeout(timeout);
-  }, [showControls, showEpisodeList]);
+  }, [showControls, showEpisodeList, isPlaying]);
+
+  // Playback controls
+  const togglePlay = useCallback(() => {
+    if (!videoRef.current || useIframe) return;
+    if (isPlaying) {
+      videoRef.current.pause();
+    } else {
+      videoRef.current.play();
+    }
+  }, [isPlaying, useIframe]);
+
+  const seek = useCallback((seconds: number) => {
+    if (!videoRef.current || useIframe) return;
+    videoRef.current.currentTime = Math.max(0, Math.min(duration, videoRef.current.currentTime + seconds));
+  }, [duration, useIframe]);
+
+  const seekTo = useCallback((time: number) => {
+    if (!videoRef.current || useIframe) return;
+    videoRef.current.currentTime = time;
+  }, [useIframe]);
+
+  const toggleMute = useCallback(() => {
+    if (!videoRef.current || useIframe) return;
+    videoRef.current.muted = !videoRef.current.muted;
+    setIsMuted(!isMuted);
+  }, [isMuted, useIframe]);
+
+  const handleProgressClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!progressRef.current || useIframe) return;
+    const rect = progressRef.current.getBoundingClientRect();
+    const percent = (e.clientX - rect.left) / rect.width;
+    seekTo(percent * duration);
+  }, [duration, seekTo, useIframe]);
 
   // Remote navigation
   useRemoteNavigation({
@@ -50,11 +182,19 @@ export default function Watch() {
     },
     onNavigate: (dir) => {
       setShowControls(true);
-      if (dir === 'right' && !showEpisodeList) {
-        setShowEpisodeList(true);
+      if (dir === 'right') {
+        if (showEpisodeList) return;
+        seek(10);
       }
-      if (dir === 'left' && showEpisodeList) {
-        setShowEpisodeList(false);
+      if (dir === 'left') {
+        if (showEpisodeList) {
+          setShowEpisodeList(false);
+          return;
+        }
+        seek(-10);
+      }
+      if (dir === 'up') {
+        setShowEpisodeList(true);
       }
     },
     onColorKey: (color) => {
@@ -66,6 +206,9 @@ export default function Watch() {
       }
       if (color === 'green' && currentEp < serverEpisodes.length - 1) {
         changeEpisode(currentEp + 1);
+      }
+      if (color === 'yellow') {
+        togglePlay();
       }
     },
   });
@@ -82,10 +225,14 @@ export default function Watch() {
   const changeEpisode = (index: number) => {
     setCurrentEp(index);
     setIsLoading(true);
+    setCurrentTime(0);
   };
 
-  const handleIframeLoad = () => {
-    setIsLoading(false);
+  const formatTime = (seconds: number) => {
+    if (!seconds || isNaN(seconds)) return '0:00';
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
   if (isDataLoading) {
@@ -107,38 +254,45 @@ export default function Watch() {
     );
   }
 
-  // Use embed URL for cross-origin playback
-  const videoUrl = currentEpisode?.link_embed;
-
   return (
     <div 
       ref={containerRef}
       className="min-h-screen bg-black relative"
       onMouseMove={() => setShowControls(true)}
+      onClick={() => !useIframe && togglePlay()}
     >
-      {/* Video Player (Iframe) */}
-      <iframe
-        ref={iframeRef}
-        src={videoUrl}
-        className="w-full h-screen border-0"
-        allowFullScreen
-        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-        onLoad={handleIframeLoad}
-      />
+      {/* Video Player */}
+      {useIframe ? (
+        <iframe
+          src={currentEpisode?.link_embed}
+          className="w-full h-screen border-0"
+          allowFullScreen
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+        />
+      ) : (
+        <video
+          ref={videoRef}
+          className="w-full h-screen object-contain bg-black"
+          playsInline
+          onClick={(e) => e.stopPropagation()}
+        />
+      )}
 
-      {/* Loading Overlay - only show briefly */}
+      {/* Loading Overlay */}
       {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/80 z-10 animate-fade-in">
+        <div className="absolute inset-0 flex items-center justify-center bg-black/80 z-10">
           <div className="text-center">
             <Loader2 className="w-16 h-16 animate-spin text-primary mx-auto mb-4" />
             <p className="text-muted-foreground">Đang tải video...</p>
-            <p className="text-sm text-muted-foreground/60 mt-2">Nhấn Play để bắt đầu xem</p>
           </div>
         </div>
       )}
 
       {/* Controls Overlay */}
-      <div className={`absolute inset-0 pointer-events-none transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0'}`}>
+      <div 
+        className={`absolute inset-0 pointer-events-none transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0'}`}
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Top Bar */}
         <div className="absolute top-0 left-0 right-0 p-6 bg-gradient-to-b from-black/90 to-transparent pointer-events-auto">
           <div className="flex items-center gap-4">
@@ -149,7 +303,6 @@ export default function Watch() {
               <h1 className="text-tv-xl font-semibold">{data.movie.name}</h1>
               {currentEpisode && <p className="text-muted-foreground">{currentEpisode.name}</p>}
             </div>
-            {/* Server Selector */}
             {episodes.length > 1 && (
               <select
                 value={selectedServer}
@@ -177,75 +330,138 @@ export default function Watch() {
           </div>
         </div>
 
+        {/* Center Play Button (when paused) */}
+        {!isPlaying && !isLoading && !useIframe && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-auto">
+            <button 
+              onClick={togglePlay}
+              className="w-20 h-20 rounded-full bg-primary/80 flex items-center justify-center hover:bg-primary transition-colors"
+            >
+              <Play className="w-10 h-10 text-primary-foreground ml-1" fill="currentColor" />
+            </button>
+          </div>
+        )}
+
         {/* Bottom Bar */}
         <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/90 to-transparent pointer-events-auto">
+          {/* Progress Bar */}
+          {!useIframe && (
+            <div 
+              ref={progressRef}
+              className="w-full h-1 bg-white/20 rounded-full mb-4 cursor-pointer group"
+              onClick={handleProgressClick}
+            >
+              <div 
+                className="h-full bg-primary rounded-full relative"
+                style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }}
+              >
+                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-primary rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center justify-between">
+            {/* Playback Controls */}
+            <div className="flex items-center gap-3">
+              {!useIframe && (
+                <>
+                  <button 
+                    onClick={() => seek(-10)}
+                    className="p-2 hover:bg-white/10 rounded-full transition-colors"
+                    title="-10s"
+                  >
+                    <RotateCcw className="w-5 h-5" />
+                  </button>
+                  <button 
+                    onClick={togglePlay}
+                    className="p-3 bg-white/10 hover:bg-white/20 rounded-full transition-colors"
+                  >
+                    {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 ml-0.5" />}
+                  </button>
+                  <button 
+                    onClick={() => seek(10)}
+                    className="p-2 hover:bg-white/10 rounded-full transition-colors"
+                    title="+10s"
+                  >
+                    <RotateCw className="w-5 h-5" />
+                  </button>
+                  <button 
+                    onClick={toggleMute}
+                    className="p-2 hover:bg-white/10 rounded-full transition-colors"
+                  >
+                    {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+                  </button>
+                  <span className="text-sm text-muted-foreground ml-2">
+                    {formatTime(currentTime)} / {formatTime(duration)}
+                  </span>
+                </>
+              )}
+            </div>
+
             {/* Episode Navigation */}
             <div className="flex items-center gap-4">
               <button 
                 onClick={() => currentEp > 0 && changeEpisode(currentEp - 1)}
                 disabled={currentEp === 0}
-                className={`p-3 rounded-full transition-colors ${currentEp === 0 ? 'opacity-50 cursor-not-allowed' : 'hover:bg-white/10'}`}
+                className={`p-2 rounded-full transition-colors ${currentEp === 0 ? 'opacity-50' : 'hover:bg-white/10'}`}
               >
                 <SkipBack className="w-5 h-5" />
               </button>
               <span className="text-sm">
-                {currentEpisode?.name} / {serverEpisodes.length} tập
+                {currentEp + 1} / {serverEpisodes.length}
               </span>
               <button 
                 onClick={() => currentEp < serverEpisodes.length - 1 && changeEpisode(currentEp + 1)}
                 disabled={currentEp >= serverEpisodes.length - 1}
-                className={`p-3 rounded-full transition-colors ${currentEp >= serverEpisodes.length - 1 ? 'opacity-50 cursor-not-allowed' : 'hover:bg-white/10'}`}
+                className={`p-2 rounded-full transition-colors ${currentEp >= serverEpisodes.length - 1 ? 'opacity-50' : 'hover:bg-white/10'}`}
               >
                 <SkipForward className="w-5 h-5" />
               </button>
             </div>
 
             {/* Remote hints */}
-            <div className="flex items-center gap-6 text-sm text-muted-foreground">
-              <span>🔴 Tập trước</span>
-              <span>🟢 Tập sau</span>
-              <span>🔵 DS tập</span>
+            <div className="flex items-center gap-4 text-xs text-muted-foreground">
+              <span>← -10s</span>
+              <span>→ +10s</span>
+              <span>🔴 Prev</span>
+              <span>🟢 Next</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Episode List Sidebar */}
-      <div className={`absolute right-0 top-0 bottom-0 w-96 bg-background/95 backdrop-blur-sm transform transition-transform duration-300 z-20 ${showEpisodeList ? 'translate-x-0' : 'translate-x-full'}`}>
-        <div className="p-6 h-full flex flex-col">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-tv-lg font-semibold">Danh sách tập</h3>
+      <div className={`absolute right-0 top-0 bottom-0 w-80 bg-background/95 transform transition-transform duration-300 z-20 ${showEpisodeList ? 'translate-x-0' : 'translate-x-full'}`}>
+        <div className="p-4 h-full flex flex-col">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold">Danh sách tập</h3>
             <button onClick={() => setShowEpisodeList(false)} className="p-2 hover:bg-white/10 rounded-full">
               <X className="w-5 h-5" />
             </button>
           </div>
           
-          {/* Poster */}
-          <div className="flex gap-4 mb-6">
+          <div className="flex gap-3 mb-4">
             <img 
               src={repository.getImageUrl(data.movie.poster_url)} 
               alt={data.movie.name}
-              className="w-24 h-36 object-cover rounded-lg"
+              className="w-16 h-24 object-cover rounded"
             />
-            <div>
-              <h4 className="font-medium mb-1">{data.movie.name}</h4>
-              <p className="text-sm text-muted-foreground mb-2">{data.movie.origin_name}</p>
-              <span className="quality-badge text-xs">{data.movie.quality}</span>
+            <div className="flex-1 min-w-0">
+              <h4 className="font-medium text-sm line-clamp-2">{data.movie.name}</h4>
+              <p className="text-xs text-muted-foreground mt-1">{data.movie.quality}</p>
             </div>
           </div>
 
-          {/* Episodes Grid */}
           <div className="flex-1 overflow-y-auto">
-            <div className="grid grid-cols-4 gap-2">
-              {serverEpisodes.map((ep, idx) => (
+            <div className="grid grid-cols-5 gap-1.5">
+              {serverEpisodes.map((_, idx) => (
                 <button
-                  key={ep.slug}
+                  key={idx}
                   onClick={() => {
                     changeEpisode(idx);
                     setShowEpisodeList(false);
                   }}
-                  className={`py-3 px-2 rounded-lg text-sm font-medium transition-all ${
+                  className={`py-2 rounded text-sm font-medium transition-colors ${
                     idx === currentEp 
                       ? 'bg-primary text-primary-foreground' 
                       : 'bg-secondary/50 hover:bg-secondary'
