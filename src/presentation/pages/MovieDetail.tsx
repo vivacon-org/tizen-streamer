@@ -180,7 +180,7 @@ export default function MovieDetail() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { getMovieName, getSecondaryName } = useLocalizedMovie();
+  const { getMovieName, getSecondaryName, getCategoryName } = useLocalizedMovie();
   const repository = useMovieRepository();
   const [showTrailer, setShowTrailer] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
@@ -359,7 +359,7 @@ export default function MovieDetail() {
                       onClick={() => navigate(`/category/${cat.slug}`)}
                       className="category-badge hover:bg-primary hover:text-primary-foreground transition-colors"
                     >
-                      {cat.name}
+                      {getCategoryName(cat)}
                     </button>
                   ))}
                 </div>
@@ -377,7 +377,7 @@ export default function MovieDetail() {
                       onClick={() => navigate(`/country/${c.slug}`)}
                       className="category-badge hover:bg-primary hover:text-primary-foreground transition-colors"
                     >
-                      {c.name}
+                      {getCategoryName(c)}
                     </button>
                   ))}
                 </div>

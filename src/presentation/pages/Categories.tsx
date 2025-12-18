@@ -2,9 +2,10 @@
 import { memo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Grid3X3, Globe, Film, Tv } from 'lucide-react';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
-import { useRemoteNavigation } from '@/presentation/hooks';
+import { useRemoteNavigation, useLocalizedMovie } from '@/presentation/hooks';
 import { POPULAR_CATEGORIES, POPULAR_COUNTRIES } from '@/domain/repositories/IMovieRepository';
 
 const CategoryCard = memo(({ 
@@ -33,6 +34,8 @@ CategoryCard.displayName = 'CategoryCard';
 
 export default function Categories() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
+  const { getCategoryName } = useLocalizedMovie();
   const repository = useMovieRepository();
 
   const { data: apiCategories } = useQuery({
@@ -71,30 +74,30 @@ export default function Categories() {
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-tv-3xl font-bold">Khám Phá</h1>
+          <h1 className="text-tv-3xl font-bold">{t('categories.title')}</h1>
         </div>
 
         {/* Movie Types */}
         <section className="mb-12">
           <h2 className="text-tv-xl font-semibold mb-6 flex items-center gap-2">
             <Film className="w-6 h-6" />
-            Loại Phim
+            {t('categories.byType')}
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <CategoryCard
-              name="Phim Lẻ"
+              name={t('categories.singleMovie')}
               slug="phim-le"
               icon={Film}
               onClick={handleTypeClick}
             />
             <CategoryCard
-              name="Phim Bộ"
+              name={t('categories.series')}
               slug="phim-bo"
               icon={Tv}
               onClick={handleTypeClick}
             />
             <CategoryCard
-              name="Hoạt Hình"
+              name={t('categories.anime')}
               slug="hoathinh"
               icon={Grid3X3}
               onClick={handleTypeClick}
@@ -112,13 +115,13 @@ export default function Categories() {
         <section className="mb-12">
           <h2 className="text-tv-xl font-semibold mb-6 flex items-center gap-2">
             <Grid3X3 className="w-6 h-6" />
-            Thể Loại
+            {t('categories.byGenre')}
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {allCategories.map((cat) => (
               <CategoryCard
                 key={cat.id || cat.slug}
-                name={cat.name}
+                name={getCategoryName(cat)}
                 slug={cat.slug}
                 onClick={handleCategoryClick}
               />
@@ -130,13 +133,13 @@ export default function Categories() {
         <section className="mb-12">
           <h2 className="text-tv-xl font-semibold mb-6 flex items-center gap-2">
             <Globe className="w-6 h-6" />
-            Quốc Gia
+            {t('categories.byCountry')}
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {POPULAR_COUNTRIES.map((country) => (
               <CategoryCard
                 key={country.id}
-                name={country.name}
+                name={getCategoryName(country)}
                 slug={country.slug}
                 icon={Globe}
                 onClick={handleCountryClick}
@@ -152,9 +155,9 @@ export default function Categories() {
             className="w-full p-6 rounded-xl bg-primary/10 hover:bg-primary/20 
                        transition-colors text-center"
           >
-            <h3 className="text-tv-lg font-semibold">Tìm Kiếm Nâng Cao</h3>
+            <h3 className="text-tv-lg font-semibold">{t('nav.advancedSearch')}</h3>
             <p className="text-muted-foreground mt-2">
-              Tìm phim theo nhiều tiêu chí: thể loại, năm, quốc gia...
+              {t('search.placeholder')}
             </p>
           </button>
         </section>
