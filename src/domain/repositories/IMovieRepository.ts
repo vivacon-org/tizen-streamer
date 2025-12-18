@@ -7,6 +7,7 @@ export interface IMovieRepository {
   fetchNewMovies(page?: number): Promise<PaginatedResult<Movie>>;
   fetchSingleMovies(page?: number): Promise<PaginatedResult<Movie>>;
   fetchSeriesMovies(page?: number): Promise<PaginatedResult<Movie>>;
+  fetchDubbedMovies(page?: number): Promise<PaginatedResult<Movie>>;
   fetchMoviesByType(type: string, page?: number): Promise<Movie[]>;
   fetchMoviesByCategory(categorySlug: string, page?: number): Promise<PaginatedResult<Movie>>;
   fetchMoviesByCountry(countrySlug: string, page?: number): Promise<PaginatedResult<Movie>>;

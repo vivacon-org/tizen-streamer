@@ -57,6 +57,16 @@ export class PhimApiRepository implements IMovieRepository {
     };
   }
 
+  async fetchDubbedMovies(page: number = 1): Promise<PaginatedResult<Movie>> {
+    const response = await fetch(`${API_BASE}/v1/api/danh-sach/phim-thuyet-minh?page=${page}`);
+    if (!response.ok) throw new Error('Failed to fetch dubbed movies');
+    const data = await response.json();
+    return {
+      items: data.data.items.map((item: any) => this.mapMovieImages(item)),
+      pagination: data.data.params?.pagination || { totalItems: 0, totalItemsPerPage: 10, currentPage: page, totalPages: 1 },
+    };
+  }
+
   async fetchMoviesByType(type: string, page: number = 1): Promise<Movie[]> {
     const response = await fetch(`${API_BASE}/v1/api/danh-sach/${type}?page=${page}`);
     if (!response.ok) throw new Error('Failed to fetch movies by type');
