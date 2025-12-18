@@ -181,11 +181,7 @@ export default function Watch() {
       if (showEpisodeList) {
         setShowEpisodeList(false);
       } else {
-        if (window.history.length > 1) {
-          navigate(-1);
-        } else {
-          navigate(`/movie/${slug}`);
-        }
+        navigate(`/movie/${slug}`);
       }
     },
     onNavigate: (dir) => {
@@ -324,12 +320,8 @@ export default function Watch() {
             <button 
               onClick={(e) => { 
                 e.stopPropagation(); 
-                // Try to go back, or go to movie detail if no history
-                if (window.history.length > 1) {
-                  navigate(-1);
-                } else {
-                  navigate(`/movie/${slug}`);
-                }
+                console.log('Back button clicked, navigating to:', `/movie/${slug}`);
+                navigate(`/movie/${slug}`);
               }} 
               className="p-2 hover:bg-white/10 rounded-full transition-colors"
             >
