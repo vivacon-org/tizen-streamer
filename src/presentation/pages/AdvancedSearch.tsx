@@ -1,6 +1,6 @@
 // Advanced Search Page with multiple filters
-import { memo, useState, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { memo, useState, useCallback, useMemo, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Search, X, Filter } from 'lucide-react';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
@@ -58,20 +58,31 @@ FilterSelect.displayName = 'FilterSelect';
 
 export default function AdvancedSearch() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const repository = useMovieRepository();
   
-  const [filters, setFilters] = useState<SearchFilters>({
-    keyword: '',
-    category: '',
-    country: '',
-    year: '',
-    type: '',
-  });
+  // Initialize filters from URL params
+  const initialFilters: SearchFilters = {
+    keyword: searchParams.get('keyword') || '',
+    category: searchParams.get('category') || '',
+    country: searchParams.get('country') || '',
+    year: searchParams.get('year') || '',
+    type: searchParams.get('type') || '',
+  };
   
+  const [filters, setFilters] = useState<SearchFilters>(initialFilters);
   const [activeSearch, setActiveSearch] = useState<SearchFilters | null>(null);
+  
+  // Auto-search if URL has params
+  useEffect(() => {
+    const hasParams = Object.values(initialFilters).some(v => v !== '');
+    if (hasParams) {
+      setActiveSearch(initialFilters);
+    }
+  }, []);
 
   useRemoteNavigation({
-    onBack: () => navigate(-1),
+    onBack: () => navigate('/'),
   });
 
   // Fetch categories from API
