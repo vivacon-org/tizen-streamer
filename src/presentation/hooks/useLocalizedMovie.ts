@@ -1,14 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import { Movie } from '@/domain/entities';
+import { Movie, Category, Country } from '@/domain/entities';
+import { getLocalizedCategory } from '@/i18n/categories';
 
 /**
- * Hook to get localized movie name based on current language
- * - English: shows origin_name as primary, name as secondary
- * - Vietnamese: shows name as primary, origin_name as secondary
+ * Hook to get localized movie info based on current language
  */
 export function useLocalizedMovie() {
   const { i18n } = useTranslation();
-  const isEnglish = i18n.language?.startsWith('en');
+  const lang = i18n.language || 'vi';
+  const isEnglish = lang.startsWith('en');
 
   const getMovieName = (movie: Movie) => {
     if (isEnglish && movie.origin_name) {
@@ -24,5 +24,9 @@ export function useLocalizedMovie() {
     return movie.origin_name;
   };
 
-  return { getMovieName, getSecondaryName, isEnglish };
+  const getCategoryName = (category: Category | Country) => {
+    return getLocalizedCategory(category.slug, lang) || category.name;
+  };
+
+  return { getMovieName, getSecondaryName, getCategoryName, isEnglish };
 }

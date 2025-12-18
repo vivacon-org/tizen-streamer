@@ -20,7 +20,7 @@ export const HeroSection = memo(function HeroSection({
 }: HeroSectionProps) {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { getMovieName, getSecondaryName } = useLocalizedMovie();
+  const { getMovieName, getSecondaryName, getCategoryName } = useLocalizedMovie();
   const [showTrailer, setShowTrailer] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const focusTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -114,7 +114,7 @@ export const HeroSection = memo(function HeroSection({
             <span className="hero-episode">{movie.episode_current}</span>
           )}
           {movie.category?.slice(0, 3).map(cat => (
-            <span key={cat.id} className="hero-category">{cat.name}</span>
+            <span key={cat.id} className="hero-category">{getCategoryName(cat)}</span>
           ))}
         </div>
 
