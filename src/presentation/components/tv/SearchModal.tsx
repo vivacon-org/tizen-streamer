@@ -1,8 +1,9 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X, Loader2 } from 'lucide-react';
-import { searchMovies, Movie, getImageUrl } from '@/services/movieApi';
-import { useRemoteNavigation } from '@/hooks/useRemoteNavigation';
+import { Movie } from '@/domain/entities';
+import { movieRepository } from '@/infrastructure/api';
+import { useRemoteNavigation } from '@/presentation/hooks';
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -26,8 +27,8 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
   // Remote navigation for results
   useRemoteNavigation({
-    enabled: isOpen && results.length > 0,
     onNavigate: (dir) => {
+      if (!isOpen || results.length === 0) return;
       if (dir === 'down') {
         setFocusedIndex(prev => Math.min(prev + 1, results.length - 1));
       } else if (dir === 'up') {
@@ -37,15 +38,14 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
         }
       }
     },
-    onAction: (action) => {
-      if (action === 'enter' && focusedIndex >= 0) {
+    onSelect: () => {
+      if (focusedIndex >= 0 && results[focusedIndex]) {
         handleMovieSelect(results[focusedIndex]);
       }
-      if (action === 'back') {
-        onClose();
-      }
     },
-    onBack: onClose,
+    onBack: () => {
+      if (isOpen) onClose();
+    },
   });
 
   const handleSearch = useCallback(async (searchQuery: string) => {
@@ -56,7 +56,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
     setIsSearching(true);
     try {
-      const data = await searchMovies(searchQuery);
+      const data = await movieRepository.searchMovies(searchQuery);
       setResults(data.items || []);
       setFocusedIndex(-1);
     } catch (error) {
@@ -129,7 +129,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
               }`}
             >
               <img
-                src={getImageUrl(movie.poster_url)}
+                src={movieRepository.getImageUrl(movie.poster_url)}
                 alt={movie.name}
                 className="w-24 h-36 object-cover rounded-lg flex-shrink-0"
               />

@@ -1,16 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { HeroSection, ContentRow } from '@/components/tv/ContentRow';
-import { SearchModal } from '@/components/tv/SearchModal';
-import { 
-  fetchNewMovies, 
-  fetchSingleMovies, 
-  fetchSeriesMovies, 
-  fetchMoviesByCategory,
-  Movie,
-  POPULAR_CATEGORIES 
-} from '@/services/movieApi';
-import { useRemoteNavigation } from '@/hooks/useRemoteNavigation';
+import { HeroSection, ContentRow, SearchModal } from '@/presentation/components/tv';
+import { movieRepository } from '@/infrastructure/api';
+import { Movie, POPULAR_CATEGORIES } from '@/domain';
+import { useRemoteNavigation } from '@/presentation/hooks';
 import { Search, Film } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -22,43 +15,43 @@ const Index = () => {
   // Fetch main data
   const { data: newMovies } = useQuery({
     queryKey: ['newMovies'],
-    queryFn: () => fetchNewMovies(1),
+    queryFn: () => movieRepository.fetchNewMovies(1),
   });
 
   const { data: singleMovies } = useQuery({
     queryKey: ['singleMovies'],
-    queryFn: () => fetchSingleMovies(1),
+    queryFn: () => movieRepository.fetchSingleMovies(1),
   });
 
   const { data: seriesMovies } = useQuery({
     queryKey: ['seriesMovies'],
-    queryFn: () => fetchSeriesMovies(1),
+    queryFn: () => movieRepository.fetchSeriesMovies(1),
   });
 
   // Fetch category data
   const { data: actionMovies } = useQuery({
     queryKey: ['category', 'hanh-dong'],
-    queryFn: () => fetchMoviesByCategory('hanh-dong', 1),
+    queryFn: () => movieRepository.fetchMoviesByCategory('hanh-dong', 1),
   });
 
   const { data: horrorMovies } = useQuery({
     queryKey: ['category', 'kinh-di'],
-    queryFn: () => fetchMoviesByCategory('kinh-di', 1),
+    queryFn: () => movieRepository.fetchMoviesByCategory('kinh-di', 1),
   });
 
   const { data: romanceMovies } = useQuery({
     queryKey: ['category', 'tinh-cam'],
-    queryFn: () => fetchMoviesByCategory('tinh-cam', 1),
+    queryFn: () => movieRepository.fetchMoviesByCategory('tinh-cam', 1),
   });
 
   const { data: comedyMovies } = useQuery({
     queryKey: ['category', 'hai-huoc'],
-    queryFn: () => fetchMoviesByCategory('hai-huoc', 1),
+    queryFn: () => movieRepository.fetchMoviesByCategory('hai-huoc', 1),
   });
 
   const { data: scifiMovies } = useQuery({
     queryKey: ['category', 'vien-tuong'],
-    queryFn: () => fetchMoviesByCategory('vien-tuong', 1),
+    queryFn: () => movieRepository.fetchMoviesByCategory('vien-tuong', 1),
   });
 
   // Set hero movie

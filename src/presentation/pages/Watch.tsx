@@ -1,9 +1,9 @@
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { fetchMovieDetail, getImageUrl } from '@/services/movieApi';
-import { ArrowLeft, Play, Pause, Maximize, SkipBack, SkipForward, Loader2, List, X } from 'lucide-react';
-import { useRemoteNavigation } from '@/hooks/useRemoteNavigation';
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { movieRepository } from '@/infrastructure/api';
+import { ArrowLeft, Maximize, SkipBack, SkipForward, Loader2, List, X } from 'lucide-react';
+import { useRemoteNavigation } from '@/presentation/hooks';
+import { useState, useRef, useEffect } from 'react';
 
 export default function Watch() {
   const { slug } = useParams<{ slug: string }>();
@@ -20,7 +20,7 @@ export default function Watch() {
 
   const { data, isLoading: isDataLoading } = useQuery({
     queryKey: ['movie', slug],
-    queryFn: () => fetchMovieDetail(slug!),
+    queryFn: () => movieRepository.fetchMovieDetail(slug!),
     enabled: !!slug,
   });
 
@@ -223,7 +223,7 @@ export default function Watch() {
           {/* Poster */}
           <div className="flex gap-4 mb-6">
             <img 
-              src={getImageUrl(data.movie.poster_url)} 
+              src={movieRepository.getImageUrl(data.movie.poster_url)} 
               alt={data.movie.name}
               className="w-24 h-36 object-cover rounded-lg"
             />
