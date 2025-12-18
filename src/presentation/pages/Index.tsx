@@ -1,11 +1,12 @@
-import { useState, useEffect, lazy, Suspense, memo, useCallback } from 'react';
+import { useState, useEffect, lazy, Suspense, memo, useCallback, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { HeroSection, ContentRow } from '@/presentation/components/tv';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
-import { Movie } from '@/domain';
+import { Movie, MovieDetail } from '@/domain';
 import { useRemoteNavigation } from '@/presentation/hooks';
 import { Search, Film, Grid3X3, Filter } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { config } from '@/config';
 
 // Lazy load search modal - not needed initially
 const SearchModal = lazy(() => 
@@ -24,33 +25,33 @@ const Header = memo(function Header({
     <header className="fixed top-0 left-0 right-0 z-50 px-12 py-6 bg-gradient-to-b from-background via-background/80 to-transparent">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Film className="w-8 h-8 text-primary" />
-          <span className="text-2xl font-bold gradient-text">StreamTV</span>
+          <Film className="w-10 h-10 text-primary" />
+          <span className="text-3xl font-bold gradient-text">StreamTV</span>
         </div>
-        <nav className="flex items-center gap-8">
-          <button className="text-lg font-medium hover:text-primary transition-colors">
+        <nav className="flex items-center gap-10">
+          <button className="text-xl font-medium hover:text-primary transition-colors">
             Trang Chủ
           </button>
           <button 
             onClick={() => onNavigate('/categories')}
-            className="text-lg text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
+            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
           >
-            <Grid3X3 className="w-5 h-5" />
+            <Grid3X3 className="w-6 h-6" />
             Khám Phá
           </button>
           <button 
             onClick={() => onNavigate('/search')}
-            className="text-lg text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
+            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
           >
-            <Filter className="w-5 h-5" />
+            <Filter className="w-6 h-6" />
             Tìm Nâng Cao
           </button>
           <button 
             onClick={onSearch}
-            className="text-lg text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
+            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
           >
-            <Search className="w-5 h-5" />
-            <span className="text-sm opacity-60">(Đỏ)</span>
+            <Search className="w-6 h-6" />
+            <span className="text-base opacity-60">(Đỏ)</span>
           </button>
         </nav>
       </div>
@@ -61,8 +62,8 @@ const Header = memo(function Header({
 // Memoized footer
 const Footer = memo(function Footer() {
   return (
-    <footer className="fixed bottom-0 left-0 right-0 px-12 py-4 bg-gradient-to-t from-background to-transparent">
-      <div className="flex justify-center gap-8 text-sm text-muted-foreground">
+    <footer className="fixed bottom-0 left-0 right-0 px-12 py-5 bg-gradient-to-t from-background to-transparent">
+      <div className="flex justify-center gap-10 text-base text-muted-foreground">
         <span>◀▶ Di chuyển</span>
         <span>⏎ Chọn</span>
         <span>🔴 Tìm kiếm</span>
@@ -76,10 +77,16 @@ const Index = () => {
   const navigate = useNavigate();
   const repository = useMovieRepository();
   const [heroMovie, setHeroMovie] = useState<Movie | null>(null);
+  const [heroDetail, setHeroDetail] = useState<MovieDetail | null>(null);
   const [showSearch, setShowSearch] = useState(false);
+  const [autoPlayTrailer, setAutoPlayTrailer] = useState(false);
+  const focusTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Fetch data with staleTime to reduce re-fetches
-  const queryOptions = { staleTime: 5 * 60 * 1000, gcTime: 10 * 60 * 1000 };
+  // Use config for cache times
+  const queryOptions = { 
+    staleTime: config.cache.staleTime, 
+    gcTime: config.cache.gcTime 
+  };
 
   const { data: newMovies } = useQuery({
     queryKey: ['newMovies'],
@@ -105,12 +112,6 @@ const Index = () => {
     ...queryOptions,
   });
 
-  const { data: romanceMovies } = useQuery({
-    queryKey: ['category', 'tinh-cam'],
-    queryFn: () => repository.fetchMoviesByCategory('tinh-cam', 1),
-    ...queryOptions,
-  });
-
   // Set hero movie once
   useEffect(() => {
     if (newMovies?.items?.[0] && !heroMovie) {
@@ -118,11 +119,52 @@ const Index = () => {
     }
   }, [newMovies?.items]);
 
+  // Fetch hero movie detail for trailer
+  useEffect(() => {
+    if (heroMovie?.slug) {
+      repository.fetchMovieDetail(heroMovie.slug).then(data => {
+        setHeroDetail(data.movie);
+      }).catch(() => {
+        setHeroDetail(null);
+      });
+    }
+  }, [heroMovie?.slug, repository]);
+
   // Callbacks
   const handleSearch = useCallback(() => setShowSearch(true), []);
   const handleCloseSearch = useCallback(() => setShowSearch(false), []);
   const handleNavigate = useCallback((path: string) => navigate(path), [navigate]);
-  const handleMovieSelect = useCallback((movie: Movie) => setHeroMovie(movie), []);
+  
+  const handleMovieSelect = useCallback((movie: Movie) => {
+    setHeroMovie(movie);
+    setAutoPlayTrailer(false);
+    
+    // Clear any existing timer
+    if (focusTimerRef.current) {
+      clearTimeout(focusTimerRef.current);
+    }
+    
+    // Start timer for auto-play trailer
+    focusTimerRef.current = setTimeout(() => {
+      setAutoPlayTrailer(true);
+    }, config.ui.autoPlayTrailerDelay);
+  }, []);
+
+  // Handle trailer auto-play from content row
+  const handleTrailerPlay = useCallback((movie: Movie) => {
+    if (heroMovie?._id === movie._id) {
+      setAutoPlayTrailer(true);
+    }
+  }, [heroMovie?._id]);
+
+  // Cleanup timer
+  useEffect(() => {
+    return () => {
+      if (focusTimerRef.current) {
+        clearTimeout(focusTimerRef.current);
+      }
+    };
+  }, []);
 
   // Remote navigation
   useRemoteNavigation({
@@ -134,15 +176,20 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <Header onSearch={handleSearch} onNavigate={handleNavigate} />
       
-      <HeroSection movie={heroMovie} />
+      <HeroSection 
+        movie={heroMovie} 
+        trailerUrl={heroDetail?.trailer_url}
+        autoPlayTrailer={autoPlayTrailer}
+      />
 
-      {/* Content Rows - Reduced from 8 to 5 for better performance */}
-      <main className="-mt-16 relative z-10 pb-20 space-y-4">
+      {/* Content Rows - Larger cards, fewer items visible */}
+      <main className="-mt-20 relative z-10 pb-24 space-y-2">
         {newMovies?.items && (
           <ContentRow 
             title="🔥 Phim Mới" 
             movies={newMovies.items} 
             onMovieSelect={handleMovieSelect}
+            onTrailerPlay={handleTrailerPlay}
           />
         )}
         
@@ -151,6 +198,7 @@ const Index = () => {
             title="💥 Hành Động" 
             movies={actionMovies.items}
             onMovieSelect={handleMovieSelect}
+            onTrailerPlay={handleTrailerPlay}
           />
         )}
 
@@ -159,6 +207,7 @@ const Index = () => {
             title="📺 Phim Bộ Hot" 
             movies={seriesMovies.items}
             onMovieSelect={handleMovieSelect}
+            onTrailerPlay={handleTrailerPlay}
           />
         )}
 
@@ -167,14 +216,7 @@ const Index = () => {
             title="👻 Kinh Dị" 
             movies={horrorMovies.items}
             onMovieSelect={handleMovieSelect}
-          />
-        )}
-
-        {romanceMovies?.items && (
-          <ContentRow 
-            title="💕 Tình Cảm" 
-            movies={romanceMovies.items}
-            onMovieSelect={handleMovieSelect}
+            onTrailerPlay={handleTrailerPlay}
           />
         )}
       </main>

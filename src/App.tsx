@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import { ProviderProvider } from "@/presentation/context/ProviderContext";
+import { config } from "@/config";
 
 // Lazy load all pages for better initial load
 const Index = lazy(() => import("@/presentation/pages/Index"));
@@ -24,12 +25,12 @@ const PageLoader = () => (
   </div>
 );
 
-// Optimized query client for TV
+// Optimized query client for TV - using config values
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5 * 60 * 1000, // 5 minutes
-      gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
+      staleTime: config.cache.staleTime,
+      gcTime: config.cache.gcTime,
       refetchOnWindowFocus: false, // TV doesn't have window focus changes
       retry: 1, // Reduce retries for faster failure feedback
     },

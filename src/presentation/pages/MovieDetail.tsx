@@ -1,23 +1,43 @@
 // Enhanced Movie Detail Page with more information
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { useState, useEffect, useRef } from 'react';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
 import { 
   Play, ArrowLeft, Star, Clock, Calendar, Users, 
-  Video, Globe, Tag, Film, ExternalLink 
+  Video, Globe, Tag, Film, Volume2, VolumeX 
 } from 'lucide-react';
 import { useRemoteNavigation } from '@/presentation/hooks';
+import { config } from '@/config';
 
 export default function MovieDetail() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const repository = useMovieRepository();
+  const [showTrailer, setShowTrailer] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['movie', slug],
     queryFn: () => repository.fetchMovieDetail(slug!),
     enabled: !!slug,
   });
+
+  // Auto-play trailer after configured delay (default 10 sec)
+  useEffect(() => {
+    if (data?.movie?.trailer_url) {
+      timerRef.current = setTimeout(() => {
+        setShowTrailer(true);
+      }, config.ui.autoPlayTrailerDelay);
+      
+      return () => {
+        if (timerRef.current) {
+          clearTimeout(timerRef.current);
+        }
+      };
+    }
+  }, [data?.movie?.trailer_url]);
 
   useRemoteNavigation({
     onBack: () => navigate(-1),
@@ -36,28 +56,60 @@ export default function MovieDetail() {
   // Parse content - remove HTML tags
   const cleanContent = movie.content?.replace(/<[^>]*>/g, '') || '';
 
+  // Convert YouTube URL to embed URL
+  const getEmbedUrl = (url: string) => {
+    if (!url) return null;
+    const videoId = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/)?.[1];
+    if (videoId) {
+      return `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=${isMuted ? 1 : 0}&controls=0&loop=1&playlist=${videoId}`;
+    }
+    return url;
+  };
+
+  const embedUrl = movie.trailer_url ? getEmbedUrl(movie.trailer_url) : null;
+
   return (
     <div className="min-h-screen bg-background">
-      {/* Background - using thumb for performance */}
+      {/* Background - using thumb or trailer */}
       <div className="fixed inset-0 z-0">
-        <img
-          src={repository.getImageUrl(movie.thumb_url)}
-          alt=""
-          className="w-full h-full object-cover opacity-20"
-        />
+        {showTrailer && embedUrl ? (
+          <iframe
+            src={embedUrl}
+            className="w-full h-full border-0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            style={{ pointerEvents: 'none' }}
+          />
+        ) : (
+          <img
+            src={repository.getImageUrl(movie.thumb_url)}
+            alt=""
+            className="w-full h-full object-cover opacity-20"
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/95 to-background/80" />
       </div>
 
       {/* Content */}
       <div className="relative z-10 px-tv-gutter py-tv-safe">
         {/* Back Button */}
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-8 transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Quay lại
-        </button>
+        <div className="flex items-center justify-between mb-8">
+          <button
+            onClick={() => navigate(-1)}
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ArrowLeft className="w-6 h-6" />
+            Quay lại
+          </button>
+          {showTrailer && (
+            <button
+              onClick={() => setIsMuted(!isMuted)}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+            >
+              {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+              {isMuted ? 'Bật tiếng' : 'Tắt tiếng'}
+            </button>
+          )}
+        </div>
 
         <div className="flex gap-12">
           {/* Poster */}
@@ -79,7 +131,6 @@ export default function MovieDetail() {
               >
                 <Video className="w-5 h-5" />
                 Xem Trailer
-                <ExternalLink className="w-4 h-4" />
               </a>
             )}
           </div>
