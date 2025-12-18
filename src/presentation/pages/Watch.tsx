@@ -26,6 +26,8 @@ export default function Watch() {
   const [selectedServer, setSelectedServer] = useState(0);
   const [showEpisodeList, setShowEpisodeList] = useState(false);
   const [useIframe, setUseIframe] = useState(false);
+  const [hoverTime, setHoverTime] = useState<number | null>(null);
+  const [hoverPosition, setHoverPosition] = useState(0);
 
   const { data, isLoading: isDataLoading } = useQuery({
     queryKey: ['movie', slug],
@@ -384,15 +386,34 @@ export default function Watch() {
           {!useIframe && (
             <div 
               ref={progressRef}
-              className="w-full h-1 bg-white/20 rounded-full mb-4 cursor-pointer group"
+              className="w-full h-2 bg-white/20 rounded-full mb-4 cursor-pointer group relative"
               onClick={handleProgressClick}
+              onMouseMove={(e) => {
+                if (!progressRef.current) return;
+                const rect = progressRef.current.getBoundingClientRect();
+                const percent = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                setHoverTime(percent * duration);
+                setHoverPosition(e.clientX - rect.left);
+              }}
+              onMouseLeave={() => setHoverTime(null)}
             >
+              {/* Played progress */}
               <div 
                 className="h-full bg-primary rounded-full relative"
                 style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }}
               >
-                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-primary rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
+                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-4 h-4 bg-primary rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-lg" />
               </div>
+              
+              {/* Hover time tooltip */}
+              {hoverTime !== null && duration > 0 && (
+                <div 
+                  className="absolute bottom-full mb-2 px-2 py-1 bg-black/90 rounded text-sm font-medium whitespace-nowrap transform -translate-x-1/2 pointer-events-none"
+                  style={{ left: hoverPosition }}
+                >
+                  {formatTime(hoverTime)}
+                </div>
+              )}
             </div>
           )}
 
