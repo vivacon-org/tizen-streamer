@@ -9,6 +9,7 @@ export const config = {
   // UI settings
   ui: {
     autoPlayTrailerDelay: parseInt(import.meta.env.VITE_AUTOPLAY_DELAY || '10000'), // 10 sec
+    carouselAutoRotateDelay: parseInt(import.meta.env.VITE_CAROUSEL_DELAY || '5000'), // 5 sec
     moviesPerRow: parseInt(import.meta.env.VITE_MOVIES_PER_ROW || '6'),
   },
   

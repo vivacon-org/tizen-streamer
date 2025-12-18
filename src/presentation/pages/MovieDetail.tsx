@@ -70,22 +70,13 @@ export default function MovieDetail() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Background - using thumb or trailer */}
+      {/* Background - static image only */}
       <div className="fixed inset-0 z-0">
-        {showTrailer && embedUrl ? (
-          <iframe
-            src={embedUrl}
-            className="w-full h-full border-0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            style={{ pointerEvents: 'none' }}
-          />
-        ) : (
-          <img
-            src={repository.getImageUrl(movie.thumb_url)}
-            alt=""
-            className="w-full h-full object-cover opacity-20"
-          />
-        )}
+        <img
+          src={repository.getImageUrl(movie.thumb_url)}
+          alt=""
+          className="w-full h-full object-cover opacity-20"
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/95 to-background/80" />
       </div>
 
@@ -112,26 +103,35 @@ export default function MovieDetail() {
         </div>
 
         <div className="flex gap-12">
-          {/* Poster */}
+          {/* Poster / Trailer - plays in front */}
           <div className="flex-shrink-0">
-            <img
-              src={repository.getImageUrl(movie.poster_url)}
-              alt={movie.name}
-              className="w-[300px] h-[450px] object-cover rounded-xl shadow-card"
-            />
+            {showTrailer && embedUrl ? (
+              <div className="w-[300px] h-[450px] rounded-xl overflow-hidden shadow-card bg-black">
+                <iframe
+                  src={embedUrl}
+                  className="w-full h-full border-0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            ) : (
+              <img
+                src={repository.getImageUrl(movie.poster_url)}
+                alt={movie.name}
+                className="w-[300px] h-[450px] object-cover rounded-xl shadow-card"
+              />
+            )}
             
             {/* Trailer button */}
             {movie.trailer_url && (
-              <a
-                href={movie.trailer_url}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                onClick={() => setShowTrailer(!showTrailer)}
                 className="mt-4 w-full flex items-center justify-center gap-2 px-4 py-3 
                            rounded-lg bg-secondary hover:bg-secondary/80 transition-colors"
               >
                 <Video className="w-5 h-5" />
-                Xem Trailer
-              </a>
+                {showTrailer ? 'Ẩn Trailer' : 'Xem Trailer'}
+              </button>
             )}
           </div>
 
