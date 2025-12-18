@@ -20,7 +20,6 @@ const PosterSection = memo(function PosterSection({
   onPlayTrailer,
   onStopTrailer,
   embedUrl,
-  countdown,
   t,
 }: {
   posterUrl: string;
@@ -30,13 +29,10 @@ const PosterSection = memo(function PosterSection({
   onPlayTrailer: () => void;
   onStopTrailer: () => void;
   embedUrl: string | null;
-  countdown: number;
   t: (key: string, options?: Record<string, unknown>) => string;
 }) {
   const [isHovered, setIsHovered] = useState(false);
   const hasTrailer = !!trailerUrl;
-  const showCountdown = hasTrailer && countdown > 0 && countdown < config.ui.autoPlayTrailerDelay;
-  const progress = showCountdown ? ((config.ui.autoPlayTrailerDelay - countdown) / config.ui.autoPlayTrailerDelay) * 100 : 0;
 
   return (
     <div className="flex-shrink-0 relative">
@@ -94,43 +90,6 @@ const PosterSection = memo(function PosterSection({
               </div>
             )}
 
-            {/* Countdown Timer Ring */}
-            {showCountdown && !isHovered && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="relative w-24 h-24">
-                  {/* Background ring */}
-                  <svg className="w-full h-full transform -rotate-90">
-                    <circle
-                      cx="48"
-                      cy="48"
-                      r="44"
-                      fill="none"
-                      stroke="rgba(255,255,255,0.2)"
-                      strokeWidth="4"
-                    />
-                    {/* Progress ring */}
-                    <circle
-                      cx="48"
-                      cy="48"
-                      r="44"
-                      fill="none"
-                      stroke="hsl(0 85% 50%)"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                      strokeDasharray={`${2 * Math.PI * 44}`}
-                      strokeDashoffset={`${2 * Math.PI * 44 * (1 - progress / 100)}`}
-                      className="transition-all duration-100"
-                    />
-                  </svg>
-                  {/* Center content */}
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <Play className="w-6 h-6 text-white mb-1" fill="currentColor" />
-                    <span className="text-xs text-white/80">Trailer</span>
-                  </div>
-                </div>
-              </div>
-            )}
-
             {/* Bottom Label */}
             <div className="absolute bottom-0 inset-x-0 p-4">
               <div className={`flex items-center justify-center gap-2 py-3 px-4 rounded-xl
@@ -139,10 +98,7 @@ const PosterSection = memo(function PosterSection({
                               ${isHovered ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-70'}`}>
                 <Video className="w-5 h-5 text-primary" />
                 <span className="font-medium">
-                  {showCountdown 
-                    ? t('detail.trailerIn', { seconds: Math.ceil(countdown / 1000) })
-                    : t('detail.watchTrailer')
-                  }
+                  {t('detail.watchTrailer')}
                 </span>
               </div>
             </div>
@@ -178,9 +134,6 @@ export default function MovieDetail() {
   const repository = useMovieRepository();
   const [showTrailer, setShowTrailer] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
-  const [countdown, setCountdown] = useState(config.ui.autoPlayTrailerDelay);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
-  const countdownRef = useRef<NodeJS.Timeout | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['movie', slug],
@@ -188,48 +141,16 @@ export default function MovieDetail() {
     enabled: !!slug,
   });
 
-  // Countdown timer for trailer auto-play
-  useEffect(() => {
-    if (data?.movie?.trailer_url && !showTrailer) {
-      setCountdown(config.ui.autoPlayTrailerDelay);
-      
-      // Update countdown every 100ms
-      countdownRef.current = setInterval(() => {
-        setCountdown(prev => Math.max(0, prev - 100));
-      }, 100);
-      
-      // Auto-play after delay
-      timerRef.current = setTimeout(() => {
-        setShowTrailer(true);
-      }, config.ui.autoPlayTrailerDelay);
-      
-      return () => {
-        if (timerRef.current) clearTimeout(timerRef.current);
-        if (countdownRef.current) clearInterval(countdownRef.current);
-      };
-    }
-  }, [data?.movie?.trailer_url, data?.movie?._id]);
-
-  // Stop countdown when trailer plays
-  useEffect(() => {
-    if (showTrailer && countdownRef.current) {
-      clearInterval(countdownRef.current);
-    }
-  }, [showTrailer]);
-
   useRemoteNavigation({
     onBack: () => navigate('/'),
   });
 
   const handlePlayTrailer = useCallback(() => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    if (countdownRef.current) clearInterval(countdownRef.current);
     setShowTrailer(true);
   }, []);
 
   const handleStopTrailer = useCallback(() => {
     setShowTrailer(false);
-    setCountdown(config.ui.autoPlayTrailerDelay);
   }, []);
 
   if (isLoading || !data) {
@@ -299,7 +220,6 @@ export default function MovieDetail() {
             onPlayTrailer={handlePlayTrailer}
             onStopTrailer={handleStopTrailer}
             embedUrl={embedUrl}
-            countdown={countdown}
             t={t}
           />
 
