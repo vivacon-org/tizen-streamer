@@ -87,15 +87,9 @@ const PosterSection = memo(function PosterSection({
             {hasTrailer && (
               <div className={`absolute inset-0 flex items-center justify-center transition-all duration-300
                               ${isHovered ? 'opacity-100' : 'opacity-0'}`}>
-                <div className="relative">
-                  {/* Pulsing ring */}
-                  <div className="absolute inset-0 rounded-full bg-primary/30 animate-ping" 
-                       style={{ animationDuration: '1.5s' }} />
-                  {/* Play button */}
-                  <div className="relative w-20 h-20 rounded-full bg-primary/90 flex items-center justify-center
-                                  transform hover:scale-110 transition-transform shadow-2xl">
-                    <Play className="w-10 h-10 text-white ml-1" fill="currentColor" />
-                  </div>
+                <div className="relative w-20 h-20 rounded-full bg-primary/90 flex items-center justify-center
+                                transform hover:scale-110 transition-transform shadow-2xl">
+                  <Play className="w-10 h-10 text-white ml-1" fill="currentColor" />
                 </div>
               </div>
             )}
