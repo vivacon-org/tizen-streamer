@@ -29,9 +29,18 @@ export function useVoiceSearch(options: UseVoiceSearchOptions = {}): UseVoiceSea
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const recognitionRef = useRef<any>(null);
+  const onResultRef = useRef(onResult);
+  const onErrorRef = useRef(onError);
 
   const isSupported = !!SpeechRecognition;
 
+  // Keep callbacks updated without recreating recognition
+  useEffect(() => {
+    onResultRef.current = onResult;
+    onErrorRef.current = onError;
+  }, [onResult, onError]);
+
+  // Create recognition instance only once
   useEffect(() => {
     if (!isSupported) return;
 
@@ -54,6 +63,9 @@ export function useVoiceSearch(options: UseVoiceSearchOptions = {}): UseVoiceSea
       console.error('Voice recognition error:', event.error);
       setIsListening(false);
       
+      // Don't show error for aborted (user stopped) or no-speech
+      if (event.error === 'aborted') return;
+      
       let errorMessage = 'Lỗi nhận dạng giọng nói';
       switch (event.error) {
         case 'no-speech':
@@ -70,7 +82,7 @@ export function useVoiceSearch(options: UseVoiceSearchOptions = {}): UseVoiceSea
           break;
       }
       
-      onError?.(errorMessage);
+      onErrorRef.current?.(errorMessage);
     };
 
     recognition.onresult = (event: any) => {
@@ -90,7 +102,7 @@ export function useVoiceSearch(options: UseVoiceSearchOptions = {}): UseVoiceSea
       setTranscript(currentTranscript);
 
       if (finalTranscript) {
-        onResult?.(finalTranscript.trim());
+        onResultRef.current?.(finalTranscript.trim());
       }
     };
 
@@ -98,13 +110,17 @@ export function useVoiceSearch(options: UseVoiceSearchOptions = {}): UseVoiceSea
 
     return () => {
       if (recognitionRef.current) {
-        recognitionRef.current.abort();
+        try {
+          recognitionRef.current.abort();
+        } catch (e) {
+          // Ignore abort errors
+        }
       }
     };
-  }, [isSupported, language, continuous, onResult, onError]);
+  }, [isSupported, language, continuous]);
 
   const startListening = useCallback(() => {
-    if (!isSupported || !recognitionRef.current) return;
+    if (!isSupported || !recognitionRef.current || isListening) return;
     
     try {
       setTranscript('');
@@ -112,17 +128,17 @@ export function useVoiceSearch(options: UseVoiceSearchOptions = {}): UseVoiceSea
     } catch (error) {
       console.error('Failed to start voice recognition:', error);
     }
-  }, [isSupported]);
+  }, [isSupported, isListening]);
 
   const stopListening = useCallback(() => {
-    if (!recognitionRef.current) return;
+    if (!recognitionRef.current || !isListening) return;
     
     try {
       recognitionRef.current.stop();
     } catch (error) {
       console.error('Failed to stop voice recognition:', error);
     }
-  }, []);
+  }, [isListening]);
 
   const toggleListening = useCallback(() => {
     if (isListening) {
