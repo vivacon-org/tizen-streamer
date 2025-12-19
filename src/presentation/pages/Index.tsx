@@ -6,7 +6,7 @@ import { useMovieRepository } from '@/presentation/context/ProviderContext';
 import { useSettings } from '@/presentation/context/SettingsContext';
 import { Movie, MovieDetail } from '@/domain';
 import { useRemoteNavigation } from '@/presentation/hooks';
-import { Search, Film, Grid3X3, Filter, Settings } from 'lucide-react';
+import { Search, Film, Grid3X3, Filter, Settings, Heart, Clock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { config } from '@/config';
 import { getPlatform } from '@/infrastructure/platform';
@@ -56,6 +56,20 @@ const Header = memo(function Header({
             className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
           >
             <Search className="w-6 h-6" />
+          </button>
+          <button 
+            onClick={() => onNavigate('/favorites')}
+            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
+            title={t('favorites.title')}
+          >
+            <Heart className="w-6 h-6" />
+          </button>
+          <button 
+            onClick={() => onNavigate('/history')}
+            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
+            title={t('history.title')}
+          >
+            <Clock className="w-6 h-6" />
           </button>
           <button 
             onClick={() => onNavigate('/settings')}
