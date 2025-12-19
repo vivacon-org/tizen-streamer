@@ -2,3 +2,4 @@
 export * from './Movie';
 export * from './Episode';
 export * from './Pagination';
+export * from './UserData';

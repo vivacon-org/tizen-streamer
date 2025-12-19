@@ -105,5 +105,22 @@
     "language": "Ngôn ngữ",
     "displayLanguage": "Ngôn ngữ Hiển thị",
     "displayLanguageDesc": "Chọn ngôn ngữ bạn muốn sử dụng"
+  },
+  "favorites": {
+    "title": "Yêu Thích",
+    "add": "Thêm Yêu Thích",
+    "inList": "Đã Thích",
+    "added": "Đã thêm vào yêu thích",
+    "removed": "Đã xóa khỏi yêu thích",
+    "empty": "Chưa có phim yêu thích",
+    "emptyDesc": "Phim bạn thêm vào yêu thích sẽ hiển thị ở đây"
+  },
+  "history": {
+    "title": "Lịch Sử Xem",
+    "continueWatching": "Xem Tiếp",
+    "empty": "Chưa có lịch sử xem",
+    "emptyDesc": "Phim bạn xem sẽ hiển thị ở đây",
+    "clear": "Xóa Lịch Sử",
+    "cleared": "Đã xóa lịch sử"
   }
 }

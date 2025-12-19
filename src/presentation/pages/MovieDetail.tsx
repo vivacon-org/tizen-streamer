@@ -6,10 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
 import { 
   Play, ArrowLeft, Star, Clock, Calendar, Users, 
-  Video, Globe, Tag, Film, Volume2, VolumeX, X
+  Video, Globe, Tag, Film, Volume2, VolumeX, X, Heart
 } from 'lucide-react';
-import { useRemoteNavigation, useLocalizedMovie } from '@/presentation/hooks';
+import { useRemoteNavigation, useLocalizedMovie, useFavorites, useWatchHistory } from '@/presentation/hooks';
 import { config } from '@/config';
+import { toast } from 'sonner';
 
 // Engaging Poster Component with countdown and hover effects
 const PosterSection = memo(function PosterSection({
@@ -134,6 +135,10 @@ export default function MovieDetail() {
   const repository = useMovieRepository();
   const [showTrailer, setShowTrailer] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
+  
+  // Favorites and History
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const { addToHistory } = useWatchHistory();
 
   const { data, isLoading } = useQuery({
     queryKey: ['movie', slug],
@@ -350,14 +355,43 @@ export default function MovieDetail() {
               </div>
             )}
 
-            {/* Watch Button - More prominent */}
+            {/* Watch & Favorite Buttons */}
             <div className="flex gap-4 mb-8">
               <button
-                onClick={() => navigate(`/watch/${slug}`)}
+                onClick={() => {
+                  addToHistory(movie);
+                  navigate(`/watch/${slug}`);
+                }}
                 className="btn-tv-primary flex items-center gap-3 text-xl px-10 py-5"
               >
                 <Play className="w-7 h-7" fill="currentColor" />
                 {t('detail.watchNow')}
+              </button>
+              <button
+                onClick={async () => {
+                  const added = await toggleFavorite({
+                    _id: movie._id,
+                    slug: movie.slug,
+                    name: movie.name,
+                    origin_name: movie.origin_name,
+                    poster_url: movie.poster_url,
+                    thumb_url: movie.thumb_url,
+                    year: movie.year,
+                    quality: movie.quality,
+                    episode_current: movie.episode_current,
+                  });
+                  toast.success(added ? t('favorites.added') : t('favorites.removed'));
+                }}
+                className={`flex items-center gap-3 text-xl px-6 py-5 rounded-xl border-2 transition-all
+                           ${isFavorite(movie.slug) 
+                             ? 'bg-red-500/20 border-red-500 text-red-400 hover:bg-red-500/30' 
+                             : 'bg-secondary border-transparent hover:border-primary hover:text-primary'}`}
+              >
+                <Heart 
+                  className="w-7 h-7" 
+                  fill={isFavorite(movie.slug) ? 'currentColor' : 'none'} 
+                />
+                {isFavorite(movie.slug) ? t('favorites.inList') : t('favorites.add')}
               </button>
             </div>
 

@@ -2,3 +2,5 @@
 export * from './useRemoteNavigation';
 export * from './useLocalizedMovie';
 export * from './useGoBack';
+export * from './useFavorites';
+export * from './useWatchHistory';
