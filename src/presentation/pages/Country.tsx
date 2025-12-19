@@ -3,13 +3,14 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Globe } from 'lucide-react';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
-import { useRemoteNavigation } from '@/presentation/hooks';
+import { useRemoteNavigation, useGoBack } from '@/presentation/hooks';
 import { MovieCard } from '@/presentation/components/tv';
 import { POPULAR_COUNTRIES } from '@/domain/repositories/IMovieRepository';
 
 export default function Country() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const repository = useMovieRepository();
 
   const { data, isLoading } = useQuery({
@@ -20,7 +21,7 @@ export default function Country() {
   });
 
   useRemoteNavigation({
-    onBack: () => navigate(-1),
+    onBack: goBack,
   });
 
   const countryName = POPULAR_COUNTRIES.find(c => c.slug === slug)?.name || slug;
@@ -39,7 +40,7 @@ export default function Country() {
         {/* Header */}
         <div className="flex items-center gap-4 mb-10">
           <button
-            onClick={() => navigate(-1)}
+            onClick={goBack}
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />

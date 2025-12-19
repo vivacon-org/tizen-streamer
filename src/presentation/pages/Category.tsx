@@ -4,7 +4,7 @@ import { useMovieRepository } from "@/presentation/context/ProviderContext";
 import { Movie } from "@/domain/entities";
 import { ArrowLeft, Play, Star, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useRemoteNavigation } from "@/presentation/hooks";
+import { useRemoteNavigation, useGoBack } from "@/presentation/hooks";
 import { useEffect, useRef, useCallback } from "react";
 
 const categoryMap: Record<string, { title: string; type: 'type' | 'category'; apiSlug: string }> = {
@@ -36,6 +36,7 @@ const categoryMap: Record<string, { title: string; type: 'type' | 'category'; ap
 const Category = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const repository = useMovieRepository();
   const loadMoreRef = useRef<HTMLDivElement>(null);
   
@@ -93,7 +94,7 @@ const Category = () => {
   }, [handleObserver]);
 
   useRemoteNavigation({
-    onBack: () => navigate(-1),
+    onBack: goBack,
   });
 
   const getImageUrl = (movie: Movie) => {
@@ -122,7 +123,7 @@ const Category = () => {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate(-1)}
+            onClick={goBack}
             className="text-foreground hover:bg-muted"
           >
             <ArrowLeft className="w-6 h-6" />

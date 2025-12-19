@@ -4,7 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useCallback } from 'react';
 import { ArrowLeft, Film, Tv, Mic, MessageSquare } from 'lucide-react';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
-import { useRemoteNavigation } from '@/presentation/hooks';
+import { useRemoteNavigation, useGoBack } from '@/presentation/hooks';
 import { MovieCard } from '@/presentation/components/tv';
 import { useTranslation } from 'react-i18next';
 
@@ -23,6 +23,7 @@ const TYPE_INFO: Record<string, { name: string; nameEn: string; icon: React.Elem
 export default function MovieType() {
   const { type } = useParams<{ type: string }>();
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const repository = useMovieRepository();
   const { i18n } = useTranslation();
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -89,7 +90,7 @@ export default function MovieType() {
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   useRemoteNavigation({
-    onBack: () => navigate(-1),
+    onBack: goBack,
   });
 
   const typeInfo = TYPE_INFO[type || ''] || { name: type, nameEn: type, icon: Film };
@@ -114,7 +115,7 @@ export default function MovieType() {
         {/* Header */}
         <div className="flex items-center gap-4 mb-10">
           <button
-            onClick={() => navigate(-1)}
+            onClick={goBack}
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
