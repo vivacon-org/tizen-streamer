@@ -329,7 +329,9 @@ export default function MovieType() {
                 </span>
               </>
             ) : (
-              <span>{allMovies.length} {t('common.movies', 'phim')}</span>
+              <span>
+                {data?.pages[0]?.pagination.totalItems?.toLocaleString() ?? allMovies.length} {t('common.movies', 'phim')}
+              </span>
             )}
           </div>
         </div>
