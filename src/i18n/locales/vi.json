@@ -80,11 +80,20 @@
     "series": "Phim Bộ",
     "anime": "Hoạt Hình"
   },
+  "sort": {
+    "default": "Mặc định",
+    "yearDesc": "Năm mới nhất",
+    "yearAsc": "Năm cũ nhất",
+    "ratingDesc": "Đánh giá cao",
+    "nameAsc": "Tên A-Z"
+  },
   "common": {
     "all": "Tất cả",
     "loading": "Đang tải...",
     "error": "Có lỗi xảy ra",
-    "noData": "Không có dữ liệu"
+    "noData": "Không có dữ liệu",
+    "movies": "phim",
+    "endOfList": "Đã hiển thị tất cả phim"
   },
   "settings": {
     "title": "Cài Đặt",
