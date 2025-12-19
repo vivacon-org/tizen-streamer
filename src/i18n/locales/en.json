@@ -80,11 +80,20 @@
     "series": "TV Series",
     "anime": "Anime"
   },
+  "sort": {
+    "default": "Default",
+    "yearDesc": "Newest",
+    "yearAsc": "Oldest",
+    "ratingDesc": "Highest Rated",
+    "nameAsc": "Name A-Z"
+  },
   "common": {
     "all": "All",
     "loading": "Loading...",
     "error": "Something went wrong",
-    "noData": "No data available"
+    "noData": "No data available",
+    "movies": "movies",
+    "endOfList": "End of list"
   },
   "settings": {
     "title": "Settings",

@@ -1,14 +1,13 @@
-// Movie Type page (Phim Lẻ, Phim Bộ, etc.) with infinite scroll
+// Movie Type page (Phim Lẻ, Phim Bộ, etc.) with infinite scroll, sorting & search
 import { useParams, useNavigate } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useCallback } from 'react';
-import { ArrowLeft, Film, Tv, Mic, MessageSquare } from 'lucide-react';
+import { useEffect, useRef, useCallback, useState, useMemo } from 'react';
+import { ArrowLeft, Film, Tv, Mic, MessageSquare, Sparkles, Search, SortAsc, Star, Clock, X } from 'lucide-react';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
-import { useRemoteNavigation, useGoBack } from '@/presentation/hooks';
-import { MovieCard } from '@/presentation/components/tv';
+import { useRemoteNavigation, useGoBack, useLocalizedMovie } from '@/presentation/hooks';
 import { useTranslation } from 'react-i18next';
-
-import { Sparkles } from 'lucide-react';
+import { Movie } from '@/domain/entities';
+import { movieRepository } from '@/infrastructure/api';
 
 const TYPE_INFO: Record<string, { name: string; nameEn: string; icon: React.ElementType }> = {
   'phim-le': { name: 'Phim Lẻ', nameEn: 'Movies', icon: Film },
@@ -20,13 +19,87 @@ const TYPE_INFO: Record<string, { name: string; nameEn: string; icon: React.Elem
   'phim-moi-cap-nhat': { name: 'Phim Mới Cập Nhật', nameEn: 'New Movies', icon: Sparkles },
 };
 
+type SortOption = 'default' | 'year-desc' | 'year-asc' | 'rating-desc' | 'name-asc';
+
+// Enhanced Movie Card for category pages - always shows info
+function CategoryMovieCard({ movie, onClick }: { movie: Movie; onClick: () => void }) {
+  const { getMovieName } = useLocalizedMovie();
+  const imageUrl = movie.thumb_url || movie.poster_url;
+  const optimizedUrl = movieRepository.getImageUrl(imageUrl);
+  const rating = movie.tmdb?.vote_average;
+
+  return (
+    <div
+      className="group relative rounded-xl overflow-hidden cursor-pointer bg-card
+                 transition-all duration-200 hover:scale-105 hover:z-10
+                 focus:outline-none focus:ring-2 focus:ring-primary"
+      onClick={onClick}
+      tabIndex={0}
+      onKeyDown={(e) => e.key === 'Enter' && onClick()}
+      role="button"
+      aria-label={getMovieName(movie)}
+    >
+      {/* Image */}
+      <div className="aspect-[2/3] relative">
+        <img
+          src={optimizedUrl}
+          alt=""
+          className="w-full h-full object-cover"
+          loading="lazy"
+          onError={(e) => {
+            (e.target as HTMLImageElement).src = '/placeholder.svg';
+          }}
+        />
+        
+        {/* Gradient overlay - always visible */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
+        
+        {/* Quality & Episode badges */}
+        <div className="absolute top-2 left-2 right-2 flex justify-between items-start">
+          {movie.quality && (
+            <span className="px-2 py-1 text-xs font-bold rounded bg-primary text-primary-foreground">
+              {movie.quality}
+            </span>
+          )}
+          {movie.episode_current && (
+            <span className="px-2 py-1 text-xs font-bold rounded bg-accent text-accent-foreground">
+              {movie.episode_current}
+            </span>
+          )}
+        </div>
+
+        {/* Movie Info - always visible at bottom */}
+        <div className="absolute bottom-0 left-0 right-0 p-3">
+          <h3 className="text-sm font-semibold text-white line-clamp-2 mb-1">
+            {getMovieName(movie)}
+          </h3>
+          <div className="flex items-center gap-2 text-xs text-white/70">
+            {movie.year && <span>{movie.year}</span>}
+            {rating && rating > 0 && (
+              <span className="flex items-center gap-1 text-yellow-400">
+                <Star className="w-3 h-3" fill="currentColor" />
+                {rating.toFixed(1)}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function MovieType() {
   const { type } = useParams<{ type: string }>();
   const navigate = useNavigate();
   const goBack = useGoBack();
   const repository = useMovieRepository();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const loadMoreRef = useRef<HTMLDivElement>(null);
+  
+  // Search and sort state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<SortOption>('default');
+  const [showFilters, setShowFilters] = useState(false);
 
   // Determine fetch function based on type
   const fetchMovies = useCallback(async ({ pageParam = 1 }) => {
@@ -37,13 +110,12 @@ export default function MovieType() {
     } else if (type === 'phim-thuyet-minh') {
       return repository.fetchNarratedMovies(pageParam);
     } else {
-      // For other types, use the existing method (returns array, not paginated)
       const items = await repository.fetchMoviesByType(type!, pageParam);
       return { 
         items, 
         pagination: { 
           currentPage: pageParam, 
-          totalPages: pageParam + 1, // Assume more pages exist
+          totalPages: pageParam + 1,
           totalItems: items.length,
           totalItemsPerPage: items.length
         } 
@@ -70,6 +142,44 @@ export default function MovieType() {
     enabled: !!type,
     staleTime: 5 * 60 * 1000,
   });
+
+  // Flatten all pages into a single array
+  const allMovies = data?.pages.flatMap(page => page.items) || [];
+
+  // Filter and sort movies
+  const filteredAndSortedMovies = useMemo(() => {
+    let result = [...allMovies];
+    
+    // Filter by search query
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      result = result.filter(movie => 
+        movie.name.toLowerCase().includes(query) ||
+        movie.origin_name?.toLowerCase().includes(query)
+      );
+    }
+    
+    // Sort movies
+    switch (sortBy) {
+      case 'year-desc':
+        result.sort((a, b) => (b.year || 0) - (a.year || 0));
+        break;
+      case 'year-asc':
+        result.sort((a, b) => (a.year || 0) - (b.year || 0));
+        break;
+      case 'rating-desc':
+        result.sort((a, b) => (b.tmdb?.vote_average || 0) - (a.tmdb?.vote_average || 0));
+        break;
+      case 'name-asc':
+        result.sort((a, b) => a.name.localeCompare(b.name));
+        break;
+      default:
+        // Keep original order
+        break;
+    }
+    
+    return result;
+  }, [allMovies, searchQuery, sortBy]);
 
   // Infinite scroll observer
   useEffect(() => {
@@ -98,8 +208,13 @@ export default function MovieType() {
   const isEnglish = i18n.language.startsWith('en');
   const displayName = isEnglish ? typeInfo.nameEn : typeInfo.name;
 
-  // Flatten all pages into a single array
-  const movies = data?.pages.flatMap(page => page.items) || [];
+  const sortOptions: { value: SortOption; label: string; icon: React.ElementType }[] = [
+    { value: 'default', label: t('sort.default', 'Mặc định'), icon: SortAsc },
+    { value: 'year-desc', label: t('sort.yearDesc', 'Năm mới nhất'), icon: Clock },
+    { value: 'year-asc', label: t('sort.yearAsc', 'Năm cũ nhất'), icon: Clock },
+    { value: 'rating-desc', label: t('sort.ratingDesc', 'Đánh giá cao'), icon: Star },
+    { value: 'name-asc', label: t('sort.nameAsc', 'Tên A-Z'), icon: SortAsc },
+  ];
 
   if (isLoading) {
     return (
@@ -113,25 +228,95 @@ export default function MovieType() {
     <div className="min-h-screen bg-background">
       <div className="px-tv-gutter py-tv-safe">
         {/* Header */}
-        <div className="flex items-center gap-4 mb-10">
+        <div className="flex items-center justify-between gap-4 mb-6">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={goBack}
+              className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <h1 className="text-tv-3xl font-bold flex items-center gap-3">
+              <Icon className="w-8 h-8" />
+              {displayName}
+            </h1>
+          </div>
+          
+          {/* Filter toggle for mobile */}
           <button
-            onClick={goBack}
-            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
+            onClick={() => setShowFilters(!showFilters)}
+            className="lg:hidden p-2 rounded-lg bg-secondary text-secondary-foreground"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <SortAsc className="w-5 h-5" />
           </button>
-          <h1 className="text-tv-3xl font-bold flex items-center gap-3">
-            <Icon className="w-8 h-8" />
-            {displayName}
-          </h1>
+        </div>
+
+        {/* Search & Sort Bar */}
+        <div className={`mb-8 space-y-4 ${showFilters ? 'block' : 'hidden lg:block'}`}>
+          <div className="flex flex-col lg:flex-row gap-4">
+            {/* Search Input */}
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t('search.placeholder', 'Tìm kiếm phim...')}
+                className="w-full pl-12 pr-10 py-3 rounded-xl bg-card border border-border
+                           text-foreground placeholder:text-muted-foreground
+                           focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full 
+                             hover:bg-muted transition-colors"
+                >
+                  <X className="w-4 h-4 text-muted-foreground" />
+                </button>
+              )}
+            </div>
+
+            {/* Sort Options */}
+            <div className="flex flex-wrap gap-2">
+              {sortOptions.map((option) => {
+                const OptionIcon = option.icon;
+                return (
+                  <button
+                    key={option.value}
+                    onClick={() => setSortBy(option.value)}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors
+                              ${sortBy === option.value 
+                                ? 'bg-primary text-primary-foreground' 
+                                : 'bg-card text-foreground hover:bg-secondary'}`}
+                  >
+                    <OptionIcon className="w-4 h-4" />
+                    <span className="text-sm font-medium">{option.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Results count */}
+          <div className="text-sm text-muted-foreground">
+            {searchQuery ? (
+              <span>
+                {t('search.results', 'Tìm thấy {{count}} phim', { count: filteredAndSortedMovies.length })}
+                {searchQuery && ` "${searchQuery}"`}
+              </span>
+            ) : (
+              <span>{allMovies.length} {t('common.movies', 'phim')}</span>
+            )}
+          </div>
         </div>
 
         {/* Movies Grid */}
-        {movies.length > 0 ? (
+        {filteredAndSortedMovies.length > 0 ? (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-              {movies.map((movie) => (
-                <MovieCard
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+              {filteredAndSortedMovies.map((movie) => (
+                <CategoryMovieCard
                   key={movie._id}
                   movie={movie}
                   onClick={() => navigate(`/movie/${movie.slug}`)}
@@ -139,19 +324,30 @@ export default function MovieType() {
               ))}
             </div>
             
-            {/* Load More Trigger */}
-            <div ref={loadMoreRef} className="py-8 flex justify-center">
-              {isFetchingNextPage && (
-                <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-              )}
-              {!hasNextPage && movies.length > 0 && (
-                <p className="text-muted-foreground">Đã hiển thị tất cả phim</p>
-              )}
-            </div>
+            {/* Load More Trigger - only show when not filtering */}
+            {!searchQuery && (
+              <div ref={loadMoreRef} className="py-8 flex justify-center">
+                {isFetchingNextPage && (
+                  <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+                )}
+                {!hasNextPage && allMovies.length > 0 && (
+                  <p className="text-muted-foreground">{t('common.endOfList', 'Đã hiển thị tất cả phim')}</p>
+                )}
+              </div>
+            )}
           </>
         ) : (
           <div className="text-center py-12 text-muted-foreground">
-            <p className="text-tv-lg">Không tìm thấy phim</p>
+            <Search className="w-16 h-16 mx-auto mb-4 opacity-50" />
+            <p className="text-tv-lg">{t('search.noResults', 'Không tìm thấy phim')}</p>
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="mt-4 px-6 py-2 rounded-lg bg-primary text-primary-foreground"
+              >
+                {t('search.clearSearch', 'Xóa tìm kiếm')}
+              </button>
+            )}
           </div>
         )}
       </div>
