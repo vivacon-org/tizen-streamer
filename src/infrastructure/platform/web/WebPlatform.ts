@@ -42,9 +42,12 @@ export class WebPlatform implements IPlatform {
   }
 
   exitApp(): void {
-    // On web, we can't really exit, but we can go back
-    if (window.history.length > 1) {
-      window.history.back();
+    // On web, try to close the tab/window
+    try {
+      window.close();
+    } catch (e) {
+      // If window.close() doesn't work (not opened by script), navigate away
+      window.location.href = 'about:blank';
     }
   }
 

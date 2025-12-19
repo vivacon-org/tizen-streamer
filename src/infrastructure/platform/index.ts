@@ -55,6 +55,11 @@ class PlatformManager {
 
 export const platformManager = new PlatformManager();
 
+// Helper function to get current platform
+export function getPlatform(): IPlatform {
+  return platformManager.currentPlatform;
+}
+
 // Re-export everything
 export * from './IPlatform';
 export * from './tizen';

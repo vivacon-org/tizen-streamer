@@ -1,4 +1,10 @@
 {
+  "exit": {
+    "title": "Exit App",
+    "message": "Are you sure you want to exit?",
+    "confirm": "Yes, Exit",
+    "cancel": "No"
+  },
   "nav": {
     "home": "Home",
     "explore": "Explore",
