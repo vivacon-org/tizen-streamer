@@ -62,7 +62,8 @@ const Category = () => {
       
       const result = await repository.fetchMoviesByCategory(categoryInfo.apiSlug, pageParam);
       const items = Array.isArray(result?.items) ? result.items : [];
-      const hasMore = result?.pagination?.currentPage < result?.pagination?.totalPages;
+      const pagination = result?.pagination;
+      const hasMore = pagination && pagination.currentPage < pagination.totalPages;
       return { items, nextPage: hasMore ? pageParam + 1 : null };
     },
     getNextPageParam: (lastPage) => lastPage.nextPage,
