@@ -1,12 +1,12 @@
 // Enhanced Movie Detail Page with engaging poster/trailer area
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { useState, useEffect, useRef, useCallback, memo } from 'react';
+import { useState, useCallback, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
 import { 
   Play, ArrowLeft, Star, Clock, Calendar, Users, 
-  Video, Globe, Tag, Film, Volume2, VolumeX, X, Heart
+  Video, Globe, Tag, Film, Volume2, VolumeX, X, Heart, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { useRemoteNavigation, useLocalizedMovie, useFavorites, useWatchHistory } from '@/presentation/hooks';
 import { config } from '@/config';
@@ -122,6 +122,52 @@ const PosterSection = memo(function PosterSection({
           </span>
           <span className="text-sm font-medium">{t('detail.playingTrailer')}</span>
         </div>
+      )}
+    </div>
+  );
+});
+
+// Expandable Description Component
+const ExpandableDescription = memo(function ExpandableDescription({
+  content,
+  title,
+  t,
+}: {
+  content: string;
+  title: string;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const MAX_LENGTH = 200;
+  const shouldTruncate = content.length > MAX_LENGTH;
+  
+  const displayContent = shouldTruncate && !isExpanded 
+    ? content.slice(0, MAX_LENGTH) + '...' 
+    : content;
+
+  return (
+    <div className="mb-8">
+      <h3 className="text-tv-lg font-semibold mb-3">{title}</h3>
+      <p className="text-tv-base text-muted-foreground leading-relaxed">
+        {displayContent}
+      </p>
+      {shouldTruncate && (
+        <button
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="mt-2 flex items-center gap-1 text-primary hover:text-primary/80 transition-colors text-sm font-medium"
+        >
+          {isExpanded ? (
+            <>
+              {t('detail.showLess', { defaultValue: 'Thu gọn' })}
+              <ChevronUp className="w-4 h-4" />
+            </>
+          ) : (
+            <>
+              {t('detail.showMore', { defaultValue: 'Xem thêm' })}
+              <ChevronDown className="w-4 h-4" />
+            </>
+          )}
+        </button>
       )}
     </div>
   );
@@ -345,14 +391,9 @@ export default function MovieDetail() {
               </div>
             )}
 
-            {/* Description */}
+            {/* Description - Collapsible */}
             {cleanContent && (
-              <div className="mb-8">
-                <h3 className="text-tv-lg font-semibold mb-3">{t('detail.content')}</h3>
-                <p className="text-tv-base text-muted-foreground leading-relaxed">
-                  {cleanContent}
-                </p>
-              </div>
+              <ExpandableDescription content={cleanContent} title={t('detail.content')} t={t} />
             )}
 
             {/* Watch & Favorite Buttons */}
