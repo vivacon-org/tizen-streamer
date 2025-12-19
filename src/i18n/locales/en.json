@@ -105,5 +105,22 @@
     "language": "Language",
     "displayLanguage": "Display Language",
     "displayLanguageDesc": "Choose your preferred language"
+  },
+  "favorites": {
+    "title": "My Favorites",
+    "add": "Add to Favorites",
+    "inList": "In Favorites",
+    "added": "Added to favorites",
+    "removed": "Removed from favorites",
+    "empty": "No favorites yet",
+    "emptyDesc": "Movies you add to favorites will appear here"
+  },
+  "history": {
+    "title": "Watch History",
+    "continueWatching": "Continue Watching",
+    "empty": "No watch history",
+    "emptyDesc": "Movies you watch will appear here",
+    "clear": "Clear History",
+    "cleared": "History cleared"
   }
 }

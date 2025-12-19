@@ -18,6 +18,8 @@ const AdvancedSearch = lazy(() => import("@/presentation/pages/AdvancedSearch"))
 const Country = lazy(() => import("@/presentation/pages/Country"));
 const MovieType = lazy(() => import("@/presentation/pages/MovieType"));
 const Settings = lazy(() => import("@/presentation/pages/Settings"));
+const Favorites = lazy(() => import("@/presentation/pages/Favorites"));
+const History = lazy(() => import("@/presentation/pages/History"));
 const NotFound = lazy(() => import("@/presentation/pages/NotFound"));
 
 // Loading fallback - minimal for TV
@@ -58,6 +60,8 @@ const App = () => (
                 <Route path="/country/:slug" element={<Country />} />
                 <Route path="/type/:type" element={<MovieType />} />
                 <Route path="/settings" element={<Settings />} />
+                <Route path="/favorites" element={<Favorites />} />
+                <Route path="/history" element={<History />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
