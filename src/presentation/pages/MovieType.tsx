@@ -1,8 +1,8 @@
 // Movie Type page (Phim Lẻ, Phim Bộ, etc.) with infinite scroll, sorting & search
 import { useParams, useNavigate } from 'react-router-dom';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useCallback, useState, useMemo } from 'react';
-import { ArrowLeft, Film, Tv, Mic, MessageSquare, Sparkles, Search, SortAsc, Star, Clock, X } from 'lucide-react';
+import { ArrowLeft, Film, Tv, Mic, MessageSquare, Sparkles, Search, SortAsc, Star, Clock, X, Loader2 } from 'lucide-react';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
 import { useRemoteNavigation, useGoBack, useLocalizedMovie } from '@/presentation/hooks';
 import { useTranslation } from 'react-i18next';
@@ -98,8 +98,17 @@ export default function MovieType() {
   
   // Search and sort state
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('default');
   const [showFilters, setShowFilters] = useState(false);
+
+  // Debounce search query
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   // Determine fetch function based on type
   const fetchMovies = useCallback(async ({ pageParam = 1 }) => {
@@ -146,40 +155,49 @@ export default function MovieType() {
   // Flatten all pages into a single array
   const allMovies = data?.pages.flatMap(page => page.items) || [];
 
-  // Filter and sort movies
-  const filteredAndSortedMovies = useMemo(() => {
-    let result = [...allMovies];
+  // API Search query - only runs when there's a search term
+  const { 
+    data: searchResults, 
+    isLoading: isSearching,
+    isFetching: isSearchFetching 
+  } = useQuery({
+    queryKey: ['searchInCategory', debouncedSearch],
+    queryFn: async () => {
+      const result = await repository.searchMovies(debouncedSearch);
+      return result.items;
+    },
+    enabled: debouncedSearch.length >= 2,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // Use search results when searching, otherwise use category movies
+  const moviesToDisplay = useMemo(() => {
+    let result = debouncedSearch.length >= 2 && searchResults 
+      ? searchResults 
+      : allMovies;
     
-    // Filter by search query
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      result = result.filter(movie => 
-        movie.name.toLowerCase().includes(query) ||
-        movie.origin_name?.toLowerCase().includes(query)
-      );
-    }
-    
-    // Sort movies
+    // Sort movies (works on both search results and category movies)
     switch (sortBy) {
       case 'year-desc':
-        result.sort((a, b) => (b.year || 0) - (a.year || 0));
+        result = [...result].sort((a, b) => (b.year || 0) - (a.year || 0));
         break;
       case 'year-asc':
-        result.sort((a, b) => (a.year || 0) - (b.year || 0));
+        result = [...result].sort((a, b) => (a.year || 0) - (b.year || 0));
         break;
       case 'rating-desc':
-        result.sort((a, b) => (b.tmdb?.vote_average || 0) - (a.tmdb?.vote_average || 0));
+        result = [...result].sort((a, b) => (b.tmdb?.vote_average || 0) - (a.tmdb?.vote_average || 0));
         break;
       case 'name-asc':
-        result.sort((a, b) => a.name.localeCompare(b.name));
+        result = [...result].sort((a, b) => a.name.localeCompare(b.name));
         break;
       default:
-        // Keep original order
         break;
     }
     
     return result;
-  }, [allMovies, searchQuery, sortBy]);
+  }, [allMovies, searchResults, debouncedSearch, sortBy]);
+
+  const isSearchMode = debouncedSearch.length >= 2;
 
   // Infinite scroll observer
   useEffect(() => {
@@ -299,12 +317,17 @@ export default function MovieType() {
           </div>
 
           {/* Results count */}
-          <div className="text-sm text-muted-foreground">
-            {searchQuery ? (
-              <span>
-                {t('search.results', 'Tìm thấy {{count}} phim', { count: filteredAndSortedMovies.length })}
-                {searchQuery && ` "${searchQuery}"`}
-              </span>
+          <div className="text-sm text-muted-foreground flex items-center gap-2">
+            {isSearchMode ? (
+              <>
+                {(isSearching || isSearchFetching) && (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                )}
+                <span>
+                  {t('search.results', 'Tìm thấy {{count}} phim', { count: moviesToDisplay.length })}
+                  {` "${debouncedSearch}"`}
+                </span>
+              </>
             ) : (
               <span>{allMovies.length} {t('common.movies', 'phim')}</span>
             )}
@@ -312,10 +335,10 @@ export default function MovieType() {
         </div>
 
         {/* Movies Grid */}
-        {filteredAndSortedMovies.length > 0 ? (
+        {moviesToDisplay.length > 0 ? (
           <>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-              {filteredAndSortedMovies.map((movie) => (
+              {moviesToDisplay.map((movie) => (
                 <CategoryMovieCard
                   key={movie._id}
                   movie={movie}
@@ -324,8 +347,8 @@ export default function MovieType() {
               ))}
             </div>
             
-            {/* Load More Trigger - only show when not filtering */}
-            {!searchQuery && (
+            {/* Load More Trigger - only show when not searching */}
+            {!isSearchMode && (
               <div ref={loadMoreRef} className="py-8 flex justify-center">
                 {isFetchingNextPage && (
                   <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
@@ -338,15 +361,21 @@ export default function MovieType() {
           </>
         ) : (
           <div className="text-center py-12 text-muted-foreground">
-            <Search className="w-16 h-16 mx-auto mb-4 opacity-50" />
-            <p className="text-tv-lg">{t('search.noResults', 'Không tìm thấy phim')}</p>
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="mt-4 px-6 py-2 rounded-lg bg-primary text-primary-foreground"
-              >
-                {t('search.clearSearch', 'Xóa tìm kiếm')}
-              </button>
+            {(isSearching || isSearchFetching) ? (
+              <Loader2 className="w-16 h-16 mx-auto mb-4 animate-spin" />
+            ) : (
+              <>
+                <Search className="w-16 h-16 mx-auto mb-4 opacity-50" />
+                <p className="text-tv-lg">{t('search.noResults', 'Không tìm thấy phim')}</p>
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="mt-4 px-6 py-2 rounded-lg bg-primary text-primary-foreground"
+                  >
+                    {t('search.clearSearch', 'Xóa tìm kiếm')}
+                  </button>
+                )}
+              </>
             )}
           </div>
         )}
