@@ -2,7 +2,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useCallback, useState, useMemo } from 'react';
-import { ArrowLeft, Film, Tv, Mic, MessageSquare, Sparkles, Search, SortAsc, Star, Clock, X, Loader2 } from 'lucide-react';
+import { ArrowLeft, Film, Tv, Mic, MessageSquare, Sparkles, Search, SortAsc, Star, Clock, X, Loader2, Play, Info, Heart } from 'lucide-react';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
 import { useRemoteNavigation, useGoBack, useLocalizedMovie } from '@/presentation/hooks';
 import { useTranslation } from 'react-i18next';
@@ -22,28 +22,53 @@ const TYPE_INFO: Record<string, { name: string; nameEn: string; icon: React.Elem
 
 type SortOption = 'default' | 'year-desc' | 'year-asc' | 'rating-desc' | 'name-asc';
 
-// Enhanced Movie Card for category pages - always shows info
+// Enhanced Movie Card with hover popup like rophim.li
 function CategoryMovieCard({ movie, onClick }: { movie: Movie; onClick: () => void }) {
-  const { getMovieName } = useLocalizedMovie();
-  const imageUrl = movie.thumb_url || movie.poster_url;
-  const optimizedUrl = movieRepository.getImageUrl(imageUrl);
+  const { getMovieName, getSecondaryName } = useLocalizedMovie();
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [isHovered, setIsHovered] = useState(false);
+  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  
+  const posterUrl = movie.poster_url || movie.thumb_url;
+  const optimizedPosterUrl = movieRepository.getImageUrl(posterUrl);
+  
+  // Use thumb_url as horizontal poster for hover card
+  const horizontalPoster = movie.thumb_url || movie.poster_url;
+  const horizontalPosterUrl = movieRepository.getImageUrl(horizontalPoster);
+  
   const rating = movie.tmdb?.vote_average;
+
+  const handleMouseEnter = () => {
+    hoverTimeoutRef.current = setTimeout(() => {
+      setIsHovered(true);
+    }, 400);
+  };
+
+  const handleMouseLeave = () => {
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current);
+    }
+    setIsHovered(false);
+  };
 
   return (
     <div
-      className="group relative rounded-xl overflow-hidden cursor-pointer bg-card
-                 transition-all duration-200 hover:scale-105 hover:z-10
+      className="group relative rounded-xl overflow-visible cursor-pointer
+                 transition-all duration-200 hover:scale-105 hover:z-20
                  focus:outline-none focus:ring-2 focus:ring-primary"
       onClick={onClick}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       tabIndex={0}
       onKeyDown={(e) => e.key === 'Enter' && onClick()}
       role="button"
       aria-label={getMovieName(movie)}
     >
-      {/* Image */}
-      <div className="aspect-[2/3] relative">
+      {/* Card Image */}
+      <div className="aspect-[2/3] relative rounded-xl overflow-hidden bg-card shadow-lg">
         <img
-          src={optimizedUrl}
+          src={optimizedPosterUrl}
           alt=""
           className="w-full h-full object-cover"
           loading="lazy"
@@ -52,7 +77,7 @@ function CategoryMovieCard({ movie, onClick }: { movie: Movie; onClick: () => vo
           }}
         />
         
-        {/* Gradient overlay - always visible */}
+        {/* Gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
         
         {/* Quality & Episode badges */}
@@ -85,6 +110,110 @@ function CategoryMovieCard({ movie, onClick }: { movie: Movie; onClick: () => vo
           </div>
         </div>
       </div>
+
+      {/* Hover Popup Card */}
+      {isHovered && (
+        <div 
+          className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-50 animate-fade-in"
+          style={{ width: '340px' }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="bg-card rounded-xl overflow-hidden shadow-2xl border border-border/50">
+            {/* Horizontal Poster */}
+            <div className="relative aspect-video w-full">
+              <img
+                src={horizontalPosterUrl}
+                alt=""
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-card via-card/40 to-transparent" />
+              
+              {/* Title on image */}
+              <div className="absolute bottom-3 left-4 right-4">
+                <h3 className="text-base font-bold text-white line-clamp-1 drop-shadow-lg">
+                  {getMovieName(movie)}
+                </h3>
+                <p className="text-sm text-white/70 line-clamp-1">
+                  {getSecondaryName(movie)}
+                </p>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div className="p-3 space-y-2.5">
+              {/* Action Buttons */}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/movie/${movie.slug}`);
+                  }}
+                  className="flex-1 flex items-center justify-center gap-2 px-3 py-2 
+                             bg-primary text-primary-foreground rounded-lg font-medium text-sm
+                             hover:bg-primary/90 transition-colors"
+                >
+                  <Play className="w-4 h-4" fill="currentColor" />
+                  {t('detail.watchNow', 'Xem ngay')}
+                </button>
+                <button
+                  onClick={(e) => e.stopPropagation()}
+                  className="p-2 rounded-lg bg-secondary text-secondary-foreground
+                             hover:bg-secondary/80 transition-colors"
+                  title={t('favorites.add', 'Thích')}
+                >
+                  <Heart className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/movie/${movie.slug}`);
+                  }}
+                  className="p-2 rounded-lg bg-secondary text-secondary-foreground
+                             hover:bg-secondary/80 transition-colors"
+                  title={t('detail.info', 'Chi tiết')}
+                >
+                  <Info className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Metadata */}
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                {rating && rating > 0 && (
+                  <span className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-400 font-medium">
+                    <Star className="w-3 h-3" fill="currentColor" />
+                    {rating.toFixed(1)}
+                  </span>
+                )}
+                {movie.quality && (
+                  <span className="px-1.5 py-0.5 rounded bg-accent text-accent-foreground font-bold">
+                    {movie.quality}
+                  </span>
+                )}
+                {movie.year && (
+                  <span className="text-muted-foreground">{movie.year}</span>
+                )}
+                {movie.episode_current && (
+                  <span className="text-primary font-medium">{movie.episode_current}</span>
+                )}
+              </div>
+
+              {/* Categories */}
+              {movie.category && movie.category.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {movie.category.slice(0, 4).map((cat) => (
+                    <span
+                      key={cat.id || cat.slug}
+                      className="px-1.5 py-0.5 text-xs rounded-full bg-secondary text-muted-foreground"
+                    >
+                      {cat.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
