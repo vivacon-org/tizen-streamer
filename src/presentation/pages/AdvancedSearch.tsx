@@ -3,6 +3,7 @@ import { memo, useState, useCallback, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Search, X, Filter } from 'lucide-react';
+import { VoiceSearchButton } from '@/presentation/components/VoiceSearchButton';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
 import { useRemoteNavigation, useGoBack } from '@/presentation/hooks';
 import { MovieCard } from '@/presentation/components/tv';
@@ -193,17 +194,25 @@ export default function AdvancedSearch() {
           {/* Keyword Search */}
           <div className="mb-6">
             <label className="text-sm text-muted-foreground mb-2 block">Từ khóa</label>
-            <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-              <input
-                type="text"
-                value={filters.keyword}
-                onChange={(e) => updateFilter('keyword', e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                placeholder="Nhập tên phim, diễn viên..."
-                className="w-full pl-12 pr-4 py-3 rounded-lg bg-background border border-border
-                           text-foreground placeholder:text-muted-foreground
-                           focus:outline-none focus:ring-2 focus:ring-primary"
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <input
+                  type="text"
+                  value={filters.keyword}
+                  onChange={(e) => updateFilter('keyword', e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                  placeholder="Nhập tên phim, diễn viên..."
+                  className="w-full pl-12 pr-4 py-3 rounded-lg bg-background border border-border
+                             text-foreground placeholder:text-muted-foreground
+                             focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+              </div>
+              <VoiceSearchButton 
+                onResult={(text) => {
+                  updateFilter('keyword', text);
+                  setTimeout(() => handleSearch(), 100);
+                }} 
               />
             </div>
           </div>

@@ -8,6 +8,7 @@ import { useRemoteNavigation, useGoBack, useLocalizedMovie } from '@/presentatio
 import { useTranslation } from 'react-i18next';
 import { Movie } from '@/domain/entities';
 import { movieRepository } from '@/infrastructure/api';
+import { VoiceSearchButton } from '@/presentation/components/VoiceSearchButton';
 
 const TYPE_INFO: Record<string, { name: string; nameEn: string; icon: React.ElementType }> = {
   'phim-le': { name: 'Phim Lẻ', nameEn: 'Movies', icon: Film },
@@ -273,26 +274,32 @@ export default function MovieType() {
         <div className={`mb-8 space-y-4 ${showFilters ? 'block' : 'hidden lg:block'}`}>
           <div className="flex flex-col lg:flex-row gap-4">
             {/* Search Input */}
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('search.placeholder', 'Tìm kiếm phim...')}
-                className="w-full pl-12 pr-10 py-3 rounded-xl bg-card border border-border
-                           text-foreground placeholder:text-muted-foreground
-                           focus:outline-none focus:ring-2 focus:ring-primary"
+            <div className="relative flex-1 max-w-md flex gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t('search.placeholder', 'Tìm kiếm phim...')}
+                  className="w-full pl-12 pr-10 py-3 rounded-xl bg-card border border-border
+                             text-foreground placeholder:text-muted-foreground
+                             focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full 
+                               hover:bg-muted transition-colors"
+                  >
+                    <X className="w-4 h-4 text-muted-foreground" />
+                  </button>
+                )}
+              </div>
+              <VoiceSearchButton 
+                onResult={(text) => setSearchQuery(text)} 
+                className="flex-shrink-0"
               />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full 
-                             hover:bg-muted transition-colors"
-                >
-                  <X className="w-4 h-4 text-muted-foreground" />
-                </button>
-              )}
             </div>
 
             {/* Sort Options */}

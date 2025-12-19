@@ -122,5 +122,14 @@
     "emptyDesc": "Movies you watch will appear here",
     "clear": "Clear History",
     "cleared": "History cleared"
+  },
+  "voice": {
+    "start": "Search by voice",
+    "stop": "Stop listening",
+    "listening": "Listening...",
+    "noSpeech": "No speech detected",
+    "noMic": "Microphone not found",
+    "denied": "Microphone access denied",
+    "error": "Voice recognition error"
   }
 }
