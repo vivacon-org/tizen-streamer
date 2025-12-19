@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Grid3X3, Globe, Film, Tv, Mic, MessageSquare } from 'lucide-react';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
-import { useRemoteNavigation, useLocalizedMovie } from '@/presentation/hooks';
+import { useRemoteNavigation, useLocalizedMovie, useGoBack } from '@/presentation/hooks';
 import { POPULAR_CATEGORIES, POPULAR_COUNTRIES } from '@/domain/repositories/IMovieRepository';
 
 const CategoryCard = memo(({ 
@@ -40,6 +40,7 @@ const AUDIO_TYPES = [
 
 export default function Categories() {
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const { t, i18n } = useTranslation();
   const { getCategoryName } = useLocalizedMovie();
   const repository = useMovieRepository();
@@ -51,7 +52,7 @@ export default function Categories() {
   });
 
   useRemoteNavigation({
-    onBack: () => navigate(-1),
+    onBack: goBack,
   });
 
   const handleCategoryClick = useCallback((slug: string) => {
@@ -76,7 +77,7 @@ export default function Categories() {
         {/* Header */}
         <div className="flex items-center gap-4 mb-10">
           <button
-            onClick={() => navigate(-1)}
+            onClick={goBack}
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />

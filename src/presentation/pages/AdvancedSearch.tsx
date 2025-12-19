@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Search, X, Filter } from 'lucide-react';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
-import { useRemoteNavigation } from '@/presentation/hooks';
+import { useRemoteNavigation, useGoBack } from '@/presentation/hooks';
 import { MovieCard } from '@/presentation/components/tv';
 import { POPULAR_CATEGORIES, POPULAR_COUNTRIES } from '@/domain/repositories/IMovieRepository';
 
@@ -58,6 +58,7 @@ FilterSelect.displayName = 'FilterSelect';
 
 export default function AdvancedSearch() {
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const [searchParams] = useSearchParams();
   const repository = useMovieRepository();
   
@@ -82,7 +83,7 @@ export default function AdvancedSearch() {
   }, []);
 
   useRemoteNavigation({
-    onBack: () => navigate(-1),
+    onBack: goBack,
   });
 
   // Fetch categories from API
@@ -176,7 +177,7 @@ export default function AdvancedSearch() {
         {/* Header */}
         <div className="flex items-center gap-4 mb-8">
           <button
-            onClick={() => navigate(-1)}
+            onClick={goBack}
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
