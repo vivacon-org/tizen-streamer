@@ -48,6 +48,9 @@ export default function Country() {
           <h1 className="text-tv-3xl font-bold flex items-center gap-3">
             <Globe className="w-8 h-8" />
             Phim {countryName}
+            <span className="text-muted-foreground font-normal text-lg">
+              ({data?.pagination?.totalItems?.toLocaleString() ?? data?.items?.length ?? 0} phim)
+            </span>
           </h1>
         </div>
 
