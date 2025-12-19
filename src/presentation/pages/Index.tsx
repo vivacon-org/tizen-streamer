@@ -9,7 +9,7 @@ import { useRemoteNavigation } from '@/presentation/hooks';
 import { Search, Film, Grid3X3, Filter, Settings } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { config } from '@/config';
-import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+
 
 // Lazy load search modal - not needed initially
 const SearchModal = lazy(() => 
@@ -63,7 +63,6 @@ const Header = memo(function Header({
           >
             <Settings className="w-6 h-6" />
           </button>
-          <LanguageSwitcher />
         </nav>
       </div>
     </header>
@@ -220,6 +219,7 @@ const Index = () => {
             movies={newMovies.items} 
             onMovieSelect={handleMovieSelect}
             onTrailerPlay={handleTrailerPlay}
+            onTitleClick={() => navigate('/type/phim-moi-cap-nhat')}
           />
         )}
         
