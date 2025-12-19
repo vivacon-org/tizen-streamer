@@ -51,7 +51,7 @@ const Category = () => {
     isFetchingNextPage,
   } = useInfiniteQuery({
     queryKey: ['category', slug],
-    queryFn: async ({ pageParam = 1 }): Promise<{ items: Movie[]; nextPage: number | null }> => {
+    queryFn: async ({ pageParam = 1 }): Promise<{ items: Movie[]; nextPage: number | null; totalItems?: number }> => {
       if (!categoryInfo) return { items: [], nextPage: null };
       
       if (categoryInfo.type === 'type') {
@@ -64,7 +64,7 @@ const Category = () => {
       const items = Array.isArray(result?.items) ? result.items : [];
       const pagination = result?.pagination;
       const hasMore = pagination && pagination.currentPage < pagination.totalPages;
-      return { items, nextPage: hasMore ? pageParam + 1 : null };
+      return { items, nextPage: hasMore ? pageParam + 1 : null, totalItems: pagination?.totalItems };
     },
     getNextPageParam: (lastPage) => lastPage.nextPage,
     initialPageParam: 1,
@@ -130,6 +130,9 @@ const Category = () => {
             <ArrowLeft className="w-6 h-6" />
           </Button>
           <h1 className="text-3xl font-bold text-foreground">{categoryInfo.title}</h1>
+          <span className="text-muted-foreground ml-2">
+            ({data?.pages[0]?.totalItems?.toLocaleString() ?? movies.length} phim)
+          </span>
         </div>
       </header>
 
