@@ -48,21 +48,16 @@ export function useRemoteNavigation(options: RemoteNavigationOptions) {
     const keyCode = event.keyCode;
     const key = event.key;
     
-    // Check if user is typing in an input field - don't intercept backspace/delete
-    const activeElement = document.activeElement;
-    const isInputFocused = activeElement instanceof HTMLInputElement || 
-                           activeElement instanceof HTMLTextAreaElement ||
-                           activeElement?.getAttribute('contenteditable') === 'true';
-    
-    // Back button handling - but allow backspace in input fields
-    if (keyCode === platform.getKeyCode(StandardKeys.BACK) || key === 'Escape') {
+    // Back button handling - Escape key or TV remote back button (not Backspace on web)
+    // Backspace should only be used for text editing, not navigation
+    if (key === 'Escape') {
       event.preventDefault();
       optionsRef.current.onBack?.();
       return;
     }
     
-    // Backspace only triggers back when not in an input field
-    if (key === 'Backspace' && !isInputFocused) {
+    // TV platform back button (Tizen uses keyCode 10009)
+    if (keyCode === platform.getKeyCode(StandardKeys.BACK) && platform.name !== 'Web') {
       event.preventDefault();
       optionsRef.current.onBack?.();
       return;
