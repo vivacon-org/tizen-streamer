@@ -2,6 +2,20 @@
 import { Movie, MovieDetail, Category, PaginatedResult, Country } from '../entities';
 import { EpisodeServer } from '../entities/Episode';
 
+// Advanced search filter options
+export interface AdvancedSearchFilters {
+  keyword?: string;
+  type?: string;        // phim-bo, phim-le, tv-shows, hoat-hinh
+  category?: string;    // genre slug
+  country?: string;     // country slug  
+  year?: string;        // release year
+  sortField?: 'modified.time' | '_id' | 'year';
+  sortType?: 'asc' | 'desc';
+  sortLang?: 'vietsub' | 'thuyet-minh' | 'long-tieng';
+  limit?: number;       // max 64
+  page?: number;
+}
+
 export interface IMovieRepository {
   // Fetch movies
   fetchNewMovies(page?: number): Promise<PaginatedResult<Movie>>;
@@ -12,6 +26,9 @@ export interface IMovieRepository {
   fetchMoviesByType(type: string, page?: number): Promise<Movie[]>;
   fetchMoviesByCategory(categorySlug: string, page?: number): Promise<PaginatedResult<Movie>>;
   fetchMoviesByCountry(countrySlug: string, page?: number): Promise<PaginatedResult<Movie>>;
+  
+  // Advanced search with combined filters
+  advancedSearch(filters: AdvancedSearchFilters): Promise<PaginatedResult<Movie>>;
   
   // Movie details
   fetchMovieDetail(slug: string): Promise<{ movie: MovieDetail; episodes: EpisodeServer[] }>;

@@ -1,6 +1,7 @@
 // PhimAPI implementation of IMovieRepository
 import { 
   IMovieRepository, 
+  AdvancedSearchFilters,
   Movie, 
   MovieDetail, 
   Category,
@@ -127,6 +128,59 @@ export class PhimApiRepository implements IMovieRepository {
     return {
       items: data.data.items.map((item: any) => this.mapMovieImages(item)),
       pagination: data.data.params?.pagination || { totalItems: 0, totalItemsPerPage: 10, currentPage: page, totalPages: 1 },
+    };
+  }
+
+  // Advanced search with combined filters - uses full API capabilities
+  async advancedSearch(filters: AdvancedSearchFilters): Promise<PaginatedResult<Movie>> {
+    const params = new URLSearchParams();
+    
+    // Add all filter parameters
+    if (filters.keyword) params.append('keyword', filters.keyword);
+    if (filters.page) params.append('page', filters.page.toString());
+    if (filters.sortField) params.append('sort_field', filters.sortField);
+    if (filters.sortType) params.append('sort_type', filters.sortType);
+    if (filters.sortLang) params.append('sort_lang', filters.sortLang);
+    if (filters.category) params.append('category', filters.category);
+    if (filters.country) params.append('country', filters.country);
+    if (filters.year) params.append('year', filters.year);
+    if (filters.limit) params.append('limit', Math.min(filters.limit, 64).toString());
+    
+    // Determine the endpoint based on filters
+    let endpoint: string;
+    
+    if (filters.keyword) {
+      // Use search endpoint when keyword is provided
+      endpoint = `${API_BASE}/v1/api/tim-kiem?${params.toString()}`;
+    } else if (filters.type) {
+      // Use list endpoint with type when specified
+      endpoint = `${API_BASE}/v1/api/danh-sach/${filters.type}?${params.toString()}`;
+    } else if (filters.category) {
+      // Use category endpoint
+      endpoint = `${API_BASE}/v1/api/the-loai/${filters.category}?${params.toString()}`;
+    } else if (filters.country) {
+      // Use country endpoint
+      endpoint = `${API_BASE}/v1/api/quoc-gia/${filters.country}?${params.toString()}`;
+    } else if (filters.year) {
+      // Use year endpoint
+      endpoint = `${API_BASE}/v1/api/nam/${filters.year}?${params.toString()}`;
+    } else {
+      // Default: fetch new movies
+      endpoint = `${API_BASE}/v1/api/danh-sach/phim-moi-cap-nhat?${params.toString()}`;
+    }
+    
+    const response = await fetch(endpoint);
+    if (!response.ok) throw new Error('Failed to perform advanced search');
+    const data = await response.json();
+    
+    return {
+      items: (data.data?.items || []).map((item: any) => this.mapMovieImages(item)),
+      pagination: data.data?.params?.pagination || { 
+        totalItems: 0, 
+        totalItemsPerPage: filters.limit || 24, 
+        currentPage: filters.page || 1, 
+        totalPages: 1 
+      },
     };
   }
 
