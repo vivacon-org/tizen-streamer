@@ -358,15 +358,7 @@ export default function MovieDetail() {
                 <Video className="w-5 h-5 text-muted-foreground mt-0.5" />
                 <div className="flex flex-wrap gap-1">
                   <span className="text-muted-foreground">{t('detail.director')}: </span>
-                  {movie.director.filter(Boolean).map((director, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => navigate(`/search?keyword=${encodeURIComponent(director)}`)}
-                      className="hover:text-primary hover:underline transition-colors"
-                    >
-                      {director}{idx < movie.director.filter(Boolean).length - 1 ? ',' : ''}
-                    </button>
-                  ))}
+                  <span>{movie.director.filter(Boolean).join(', ')}</span>
                 </div>
               </div>
             )}
@@ -377,16 +369,10 @@ export default function MovieDetail() {
                 <Users className="w-5 h-5 text-muted-foreground mt-0.5" />
                 <div className="flex flex-wrap gap-1">
                   <span className="text-muted-foreground">{t('detail.actors')}: </span>
-                  {movie.actor.filter(Boolean).slice(0, 10).map((actor, idx, arr) => (
-                    <button
-                      key={idx}
-                      onClick={() => navigate(`/search?keyword=${encodeURIComponent(actor)}`)}
-                      className="hover:text-primary hover:underline transition-colors"
-                    >
-                      {actor}{idx < arr.length - 1 ? ',' : ''}
-                    </button>
-                  ))}
-                  {movie.actor.filter(Boolean).length > 10 && <span className="text-muted-foreground">...</span>}
+                  <span>
+                    {movie.actor.filter(Boolean).slice(0, 10).join(', ')}
+                    {movie.actor.filter(Boolean).length > 10 && '...'}
+                  </span>
                 </div>
               </div>
             )}

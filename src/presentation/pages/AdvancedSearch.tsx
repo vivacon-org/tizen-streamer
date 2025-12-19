@@ -233,7 +233,7 @@ export default function AdvancedSearch() {
           {/* Keyword Search */}
           <div className="mb-6">
             <label className="text-sm text-muted-foreground mb-2 block">
-              {t('search.keyword', { defaultValue: 'Từ khóa (tên phim, diễn viên, đạo diễn...)' })}
+              {t('search.keyword', { defaultValue: 'Tên phim' })}
             </label>
             <div className="flex gap-2">
               <div className="relative flex-1">
@@ -243,7 +243,7 @@ export default function AdvancedSearch() {
                   value={filters.keyword}
                   onChange={(e) => updateFilter('keyword', e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                  placeholder={t('search.placeholder', { defaultValue: 'Nhập tên phim, diễn viên, đạo diễn...' })}
+                  placeholder={t('search.placeholder', { defaultValue: 'Nhập tên phim...' })}
                   className="w-full pl-12 pr-4 py-3 rounded-lg bg-background border border-border
                              text-foreground placeholder:text-muted-foreground
                              focus:outline-none focus:ring-2 focus:ring-primary"
