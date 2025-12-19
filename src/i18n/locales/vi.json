@@ -122,5 +122,14 @@
     "emptyDesc": "Phim bạn xem sẽ hiển thị ở đây",
     "clear": "Xóa Lịch Sử",
     "cleared": "Đã xóa lịch sử"
+  },
+  "voice": {
+    "start": "Tìm bằng giọng nói",
+    "stop": "Dừng nghe",
+    "listening": "Đang nghe...",
+    "noSpeech": "Không nghe thấy giọng nói",
+    "noMic": "Không tìm thấy microphone",
+    "denied": "Quyền truy cập microphone bị từ chối",
+    "error": "Lỗi nhận dạng giọng nói"
   }
 }

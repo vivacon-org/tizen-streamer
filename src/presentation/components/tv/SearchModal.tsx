@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect, memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X, Loader2 } from 'lucide-react';
+import { VoiceSearchButton } from '@/presentation/components/VoiceSearchButton';
 import { Movie } from '@/domain/entities';
 import { movieRepository } from '@/infrastructure/api';
 import { useRemoteNavigation } from '@/presentation/hooks';
@@ -143,6 +144,10 @@ export const SearchModal = memo(function SearchModal({ isOpen, onClose }: Search
               <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 w-6 h-6 animate-spin text-primary" />
             )}
           </div>
+          <VoiceSearchButton 
+            onResult={(text) => setQuery(text)} 
+            size="lg"
+          />
           <button
             onClick={onClose}
             className="p-4 rounded-xl bg-secondary hover:bg-secondary/80 transition-colors"
