@@ -157,18 +157,18 @@ export default function MovieType() {
 
   // API Search query - only runs when there's a search term
   const { 
-    data: searchResults, 
+    data: searchData, 
     isLoading: isSearching,
     isFetching: isSearchFetching 
   } = useQuery({
     queryKey: ['searchInCategory', debouncedSearch],
-    queryFn: async () => {
-      const result = await repository.searchMovies(debouncedSearch);
-      return result.items;
-    },
+    queryFn: () => repository.searchMovies(debouncedSearch),
     enabled: debouncedSearch.length >= 2,
     staleTime: 5 * 60 * 1000,
   });
+
+  const searchResults = searchData?.items;
+  const searchTotalItems = searchData?.pagination?.totalItems;
 
   // Use search results when searching, otherwise use category movies
   const moviesToDisplay = useMemo(() => {
@@ -324,7 +324,9 @@ export default function MovieType() {
                   <Loader2 className="w-4 h-4 animate-spin" />
                 )}
                 <span>
-                  {t('search.results', 'Tìm thấy {{count}} phim', { count: moviesToDisplay.length })}
+                  {t('search.results', 'Tìm thấy {{count}} phim', { 
+                    count: searchTotalItems ?? moviesToDisplay.length 
+                  })}
                   {` "${debouncedSearch}"`}
                 </span>
               </>
