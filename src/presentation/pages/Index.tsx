@@ -1,7 +1,7 @@
 import { useState, useEffect, lazy, Suspense, memo, useCallback, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { HeroSection, ContentRow } from '@/presentation/components/tv';
+import { HeroSection, ContentRow, ExitConfirmDialog } from '@/presentation/components/tv';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
 import { useSettings } from '@/presentation/context/SettingsContext';
 import { Movie, MovieDetail } from '@/domain';
@@ -9,7 +9,7 @@ import { useRemoteNavigation } from '@/presentation/hooks';
 import { Search, Film, Grid3X3, Filter, Settings } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { config } from '@/config';
-
+import { getPlatform } from '@/infrastructure/platform';
 
 // Lazy load search modal - not needed initially
 const SearchModal = lazy(() => 
@@ -93,6 +93,7 @@ const Index = () => {
   const [heroMovie, setHeroMovie] = useState<Movie | null>(null);
   const [heroDetail, setHeroDetail] = useState<MovieDetail | null>(null);
   const [showSearch, setShowSearch] = useState(false);
+  const [showExitDialog, setShowExitDialog] = useState(false);
   const [autoPlayTrailer, setAutoPlayTrailer] = useState(false);
   const focusTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -194,9 +195,28 @@ const Index = () => {
     };
   }, []);
 
+  // Handle back button on home - show exit dialog
+  const handleBackOnHome = useCallback(() => {
+    if (showSearch) {
+      setShowSearch(false);
+    } else {
+      setShowExitDialog(true);
+    }
+  }, [showSearch]);
+
+  // Handle exit confirmation
+  const handleExitConfirm = useCallback(() => {
+    const platform = getPlatform();
+    platform.exitApp();
+  }, []);
+
+  const handleExitCancel = useCallback(() => {
+    setShowExitDialog(false);
+  }, []);
+
   // Remote navigation
   useRemoteNavigation({
-    onBack: () => showSearch && setShowSearch(false),
+    onBack: handleBackOnHome,
     onColorKey: (color) => color === 'red' && setShowSearch(true),
   });
 
@@ -282,6 +302,13 @@ const Index = () => {
           <SearchModal isOpen={showSearch} onClose={handleCloseSearch} />
         </Suspense>
       )}
+
+      {/* Exit confirmation dialog */}
+      <ExitConfirmDialog 
+        isOpen={showExitDialog}
+        onConfirm={handleExitConfirm}
+        onCancel={handleExitCancel}
+      />
     </div>
   );
 };

@@ -1,4 +1,10 @@
 {
+  "exit": {
+    "title": "Thoát ứng dụng",
+    "message": "Bạn có chắc chắn muốn thoát?",
+    "confirm": "Có, Thoát",
+    "cancel": "Không"
+  },
   "nav": {
     "home": "Trang Chủ",
     "explore": "Khám Phá",
