@@ -42,7 +42,7 @@ export function useVoiceSearch(options: UseVoiceSearchOptions = {}): UseVoiceSea
 
   // Create recognition instance only once
   useEffect(() => {
-    if (!isSupported) return;
+    if (!SpeechRecognition) return;
 
     const recognition = new SpeechRecognition();
     recognition.continuous = continuous;
@@ -115,12 +115,13 @@ export function useVoiceSearch(options: UseVoiceSearchOptions = {}): UseVoiceSea
         } catch (e) {
           // Ignore abort errors
         }
+        recognitionRef.current = null;
       }
     };
-  }, [isSupported, language, continuous]);
+  }, [language, continuous]);
 
   const startListening = useCallback(() => {
-    if (!isSupported || !recognitionRef.current || isListening) return;
+    if (!recognitionRef.current || isListening) return;
     
     try {
       setTranscript('');
@@ -128,7 +129,7 @@ export function useVoiceSearch(options: UseVoiceSearchOptions = {}): UseVoiceSea
     } catch (error) {
       console.error('Failed to start voice recognition:', error);
     }
-  }, [isSupported, isListening]);
+  }, [isListening]);
 
   const stopListening = useCallback(() => {
     if (!recognitionRef.current || !isListening) return;
