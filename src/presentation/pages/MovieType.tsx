@@ -8,6 +8,8 @@ import { useRemoteNavigation } from '@/presentation/hooks';
 import { MovieCard } from '@/presentation/components/tv';
 import { useTranslation } from 'react-i18next';
 
+import { Sparkles } from 'lucide-react';
+
 const TYPE_INFO: Record<string, { name: string; nameEn: string; icon: React.ElementType }> = {
   'phim-le': { name: 'Phim Lẻ', nameEn: 'Movies', icon: Film },
   'phim-bo': { name: 'Phim Bộ', nameEn: 'TV Series', icon: Tv },
@@ -15,6 +17,7 @@ const TYPE_INFO: Record<string, { name: string; nameEn: string; icon: React.Elem
   'tv-shows': { name: 'TV Shows', nameEn: 'TV Shows', icon: Tv },
   'phim-long-tieng': { name: 'Phim Lồng Tiếng', nameEn: 'Dubbed (Lồng Tiếng)', icon: Mic },
   'phim-thuyet-minh': { name: 'Phim Thuyết Minh', nameEn: 'Narrated (Thuyết Minh)', icon: MessageSquare },
+  'phim-moi-cap-nhat': { name: 'Phim Mới Cập Nhật', nameEn: 'New Movies', icon: Sparkles },
 };
 
 export default function MovieType() {
@@ -26,7 +29,9 @@ export default function MovieType() {
 
   // Determine fetch function based on type
   const fetchMovies = useCallback(async ({ pageParam = 1 }) => {
-    if (type === 'phim-long-tieng') {
+    if (type === 'phim-moi-cap-nhat') {
+      return repository.fetchNewMovies(pageParam);
+    } else if (type === 'phim-long-tieng') {
       return repository.fetchDubbedMovies(pageParam);
     } else if (type === 'phim-thuyet-minh') {
       return repository.fetchNarratedMovies(pageParam);
