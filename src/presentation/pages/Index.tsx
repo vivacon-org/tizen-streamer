@@ -1,14 +1,15 @@
-import { useState, useEffect, lazy, Suspense, memo, useCallback, useRef } from 'react';
+import { useState, useEffect, lazy, Suspense, memo, useCallback, useRef, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { HeroSection, ContentRow, ExitConfirmDialog } from '@/presentation/components/tv';
+import { ContinueWatchingRow } from '@/presentation/components/tv/ContinueWatchingRow';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
 import { useSettings } from '@/presentation/context/SettingsContext';
 import { Movie, MovieDetail } from '@/domain';
-import { useRemoteNavigation } from '@/presentation/hooks';
+import { useRemoteNavigation, useWatchHistory } from '@/presentation/hooks';
 import { Search, Film, Grid3X3, Filter, Settings, Heart, Clock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { config } from '@/config';
+import { config, HomeCategoryConfig } from '@/config';
 import { getPlatform } from '@/infrastructure/platform';
 
 // Lazy load search modal - not needed initially
@@ -34,46 +35,46 @@ const Header = memo(function Header({
           <span className="text-3xl font-bold gradient-text">StreamTV</span>
         </div>
         <nav className="flex items-center gap-8">
-          <button className="text-xl font-medium hover:text-primary transition-colors">
+          <button className="text-xl font-medium hover:text-primary transition-colors tv-focusable">
             {t('nav.home')}
           </button>
           <button 
             onClick={() => onNavigate('/categories')}
-            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
+            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2 tv-focusable"
           >
             <Grid3X3 className="w-6 h-6" />
             {t('nav.explore')}
           </button>
           <button 
             onClick={() => onNavigate('/search')}
-            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
+            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2 tv-focusable"
           >
             <Filter className="w-6 h-6" />
             {t('nav.advancedSearch')}
           </button>
           <button 
             onClick={onSearch}
-            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
+            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2 tv-focusable"
           >
             <Search className="w-6 h-6" />
           </button>
           <button 
             onClick={() => onNavigate('/favorites')}
-            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
+            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2 tv-focusable"
             title={t('favorites.title')}
           >
             <Heart className="w-6 h-6" />
           </button>
           <button 
             onClick={() => onNavigate('/history')}
-            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
+            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2 tv-focusable"
             title={t('history.title')}
           >
             <Clock className="w-6 h-6" />
           </button>
           <button 
             onClick={() => onNavigate('/settings')}
-            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
+            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2 tv-focusable"
           >
             <Settings className="w-6 h-6" />
           </button>
@@ -104,6 +105,7 @@ const Index = () => {
   const navigate = useNavigate();
   const repository = useMovieRepository();
   const { settings } = useSettings();
+  const { continueWatching, removeFromHistory } = useWatchHistory();
   const [heroMovie, setHeroMovie] = useState<Movie | null>(null);
   const [heroDetail, setHeroDetail] = useState<MovieDetail | null>(null);
   const [showSearch, setShowSearch] = useState(false);
@@ -117,41 +119,140 @@ const Index = () => {
     gcTime: config.cache.gcTime 
   };
 
+  // Get enabled categories from settings
+  const enabledCategories = useMemo(() => 
+    settings.homeCategories.filter(c => c.enabled),
+    [settings.homeCategories]
+  );
+
+  // Create query hooks for each category type
   const { data: newMovies } = useQuery({
     queryKey: ['newMovies'],
     queryFn: () => repository.fetchNewMovies(1),
+    enabled: enabledCategories.some(c => c.type === 'new'),
     ...queryOptions,
   });
 
   const { data: seriesMovies } = useQuery({
     queryKey: ['seriesMovies'],
     queryFn: () => repository.fetchSeriesMovies(1),
+    enabled: enabledCategories.some(c => c.type === 'series'),
     ...queryOptions,
   });
 
-  const { data: actionMovies } = useQuery({
-    queryKey: ['category', 'hanh-dong'],
-    queryFn: () => repository.fetchMoviesByCategory('hanh-dong', 1),
-    ...queryOptions,
-  });
-
-  const { data: horrorMovies } = useQuery({
-    queryKey: ['category', 'kinh-di'],
-    queryFn: () => repository.fetchMoviesByCategory('kinh-di', 1),
+  const { data: singleMovies } = useQuery({
+    queryKey: ['singleMovies'],
+    queryFn: () => repository.fetchSingleMovies(1),
+    enabled: enabledCategories.some(c => c.type === 'single'),
     ...queryOptions,
   });
 
   const { data: dubbedMovies } = useQuery({
     queryKey: ['dubbedMovies'],
     queryFn: () => repository.fetchDubbedMovies(1),
+    enabled: enabledCategories.some(c => c.type === 'dubbed'),
     ...queryOptions,
   });
 
   const { data: narratedMovies } = useQuery({
     queryKey: ['narratedMovies'],
     queryFn: () => repository.fetchNarratedMovies(1),
+    enabled: enabledCategories.some(c => c.type === 'narrated'),
     ...queryOptions,
   });
+
+  // Category queries
+  const { data: actionMovies } = useQuery({
+    queryKey: ['category', 'hanh-dong'],
+    queryFn: () => repository.fetchMoviesByCategory('hanh-dong', 1),
+    enabled: enabledCategories.some(c => c.type === 'category' && c.slug === 'hanh-dong'),
+    ...queryOptions,
+  });
+
+  const { data: horrorMovies } = useQuery({
+    queryKey: ['category', 'kinh-di'],
+    queryFn: () => repository.fetchMoviesByCategory('kinh-di', 1),
+    enabled: enabledCategories.some(c => c.type === 'category' && c.slug === 'kinh-di'),
+    ...queryOptions,
+  });
+
+  const { data: comedyMovies } = useQuery({
+    queryKey: ['category', 'hai-huoc'],
+    queryFn: () => repository.fetchMoviesByCategory('hai-huoc', 1),
+    enabled: enabledCategories.some(c => c.type === 'category' && c.slug === 'hai-huoc'),
+    ...queryOptions,
+  });
+
+  const { data: scifiMovies } = useQuery({
+    queryKey: ['category', 'vien-tuong'],
+    queryFn: () => repository.fetchMoviesByCategory('vien-tuong', 1),
+    enabled: enabledCategories.some(c => c.type === 'category' && c.slug === 'vien-tuong'),
+    ...queryOptions,
+  });
+
+  const { data: animationMovies } = useQuery({
+    queryKey: ['category', 'hoat-hinh'],
+    queryFn: () => repository.fetchMoviesByCategory('hoat-hinh', 1),
+    enabled: enabledCategories.some(c => c.type === 'category' && c.slug === 'hoat-hinh'),
+    ...queryOptions,
+  });
+
+  // Country queries
+  const { data: koreanMovies } = useQuery({
+    queryKey: ['country', 'han-quoc'],
+    queryFn: () => repository.fetchMoviesByCountry('han-quoc', 1),
+    enabled: enabledCategories.some(c => c.type === 'country' && c.slug === 'han-quoc'),
+    ...queryOptions,
+  });
+
+  const { data: chineseMovies } = useQuery({
+    queryKey: ['country', 'trung-quoc'],
+    queryFn: () => repository.fetchMoviesByCountry('trung-quoc', 1),
+    enabled: enabledCategories.some(c => c.type === 'country' && c.slug === 'trung-quoc'),
+    ...queryOptions,
+  });
+
+  const { data: japaneseMovies } = useQuery({
+    queryKey: ['country', 'nhat-ban'],
+    queryFn: () => repository.fetchMoviesByCountry('nhat-ban', 1),
+    enabled: enabledCategories.some(c => c.type === 'country' && c.slug === 'nhat-ban'),
+    ...queryOptions,
+  });
+
+  const { data: thaiMovies } = useQuery({
+    queryKey: ['country', 'thai-lan'],
+    queryFn: () => repository.fetchMoviesByCountry('thai-lan', 1),
+    enabled: enabledCategories.some(c => c.type === 'country' && c.slug === 'thai-lan'),
+    ...queryOptions,
+  });
+
+  const { data: usukMovies } = useQuery({
+    queryKey: ['country', 'au-my'],
+    queryFn: () => repository.fetchMoviesByCountry('au-my', 1),
+    enabled: enabledCategories.some(c => c.type === 'country' && c.slug === 'au-my'),
+    ...queryOptions,
+  });
+
+  // Map category configs to data
+  const categoryDataMap = useMemo(() => ({
+    newMovies: { data: newMovies?.items, path: '/type/phim-moi-cap-nhat' },
+    series: { data: seriesMovies?.items, path: '/type/phim-bo' },
+    singleMovies: { data: singleMovies?.items, path: '/type/phim-le' },
+    dubbed: { data: dubbedMovies?.items, path: '/type/phim-long-tieng' },
+    narrated: { data: narratedMovies?.items, path: '/type/phim-thuyet-minh' },
+    action: { data: actionMovies?.items, path: '/category/hanh-dong' },
+    horror: { data: horrorMovies?.items, path: '/category/kinh-di' },
+    comedy: { data: comedyMovies?.items, path: '/category/hai-huoc' },
+    scifi: { data: scifiMovies?.items, path: '/category/vien-tuong' },
+    animation: { data: animationMovies?.items, path: '/category/hoat-hinh' },
+    korean: { data: koreanMovies?.items, path: '/country/han-quoc' },
+    chinese: { data: chineseMovies?.items, path: '/country/trung-quoc' },
+    japanese: { data: japaneseMovies?.items, path: '/country/nhat-ban' },
+    thai: { data: thaiMovies?.items, path: '/country/thai-lan' },
+    usuk: { data: usukMovies?.items, path: '/country/au-my' },
+  }), [newMovies, seriesMovies, singleMovies, dubbedMovies, narratedMovies, 
+       actionMovies, horrorMovies, comedyMovies, scifiMovies, animationMovies,
+       koreanMovies, chineseMovies, japaneseMovies, thaiMovies, usukMovies]);
 
   // Set hero movie once
   useEffect(() => {
@@ -180,12 +281,10 @@ const Index = () => {
     setHeroMovie(movie);
     setAutoPlayTrailer(false);
     
-    // Clear any existing timer
     if (focusTimerRef.current) {
       clearTimeout(focusTimerRef.current);
     }
     
-    // Only start auto-play timer if setting is enabled
     if (settings.autoPlayTrailer) {
       focusTimerRef.current = setTimeout(() => {
         setAutoPlayTrailer(true);
@@ -193,14 +292,12 @@ const Index = () => {
     }
   }, [settings.autoPlayTrailer]);
 
-  // Handle trailer auto-play from content row
   const handleTrailerPlay = useCallback((movie: Movie) => {
     if (heroMovie?._id === movie._id) {
       setAutoPlayTrailer(true);
     }
   }, [heroMovie?._id]);
 
-  // Cleanup timer
   useEffect(() => {
     return () => {
       if (focusTimerRef.current) {
@@ -209,7 +306,6 @@ const Index = () => {
     };
   }, []);
 
-  // Handle back button on home - show exit dialog
   const handleBackOnHome = useCallback(() => {
     if (showSearch) {
       setShowSearch(false);
@@ -218,7 +314,6 @@ const Index = () => {
     }
   }, [showSearch]);
 
-  // Handle exit confirmation
   const handleExitConfirm = useCallback(() => {
     const platform = getPlatform();
     platform.exitApp();
@@ -228,14 +323,16 @@ const Index = () => {
     setShowExitDialog(false);
   }, []);
 
-  // Remote navigation
   useRemoteNavigation({
     onBack: handleBackOnHome,
     onColorKey: (color) => color === 'red' && setShowSearch(true),
   });
 
+  // Apply low performance mode class
+  const containerClass = settings.lowPerformanceMode ? 'min-h-screen bg-background low-perf' : 'min-h-screen bg-background';
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className={containerClass}>
       <Header onSearch={handleSearch} onNavigate={handleNavigate} />
       
       <HeroSection 
@@ -245,79 +342,44 @@ const Index = () => {
         muted={settings.autoPlayMuted}
       />
 
-      {/* Content Rows - Larger cards, fewer items visible */}
+      {/* Content Rows - Based on user settings */}
       <main className="-mt-20 relative z-10 pb-24 space-y-2">
-        {newMovies?.items && (
-          <ContentRow 
-            title={t('home.newMovies')} 
-            movies={newMovies.items} 
-            onMovieSelect={handleMovieSelect}
-            onTrailerPlay={handleTrailerPlay}
-            onTitleClick={() => navigate('/type/phim-moi-cap-nhat')}
-          />
-        )}
-        
-        {actionMovies?.items && (
-          <ContentRow 
-            title={t('home.action')} 
-            movies={actionMovies.items}
-            onMovieSelect={handleMovieSelect}
-            onTrailerPlay={handleTrailerPlay}
-            onTitleClick={() => navigate('/category/hanh-dong')}
-          />
-        )}
+        {enabledCategories.map((cat) => {
+          // Special handling for continue watching
+          if (cat.type === 'history') {
+            return continueWatching.length > 0 ? (
+              <ContinueWatchingRow 
+                key={cat.key}
+                items={continueWatching}
+                onRemove={removeFromHistory}
+              />
+            ) : null;
+          }
 
-        {seriesMovies?.items && (
-          <ContentRow 
-            title={t('home.series')} 
-            movies={seriesMovies.items}
-            onMovieSelect={handleMovieSelect}
-            onTrailerPlay={handleTrailerPlay}
-            onTitleClick={() => navigate('/type/phim-bo')}
-          />
-        )}
+          const categoryInfo = categoryDataMap[cat.key as keyof typeof categoryDataMap];
+          if (!categoryInfo?.data?.length) return null;
 
-        {horrorMovies?.items && (
-          <ContentRow 
-            title={t('home.horror')} 
-            movies={horrorMovies.items}
-            onMovieSelect={handleMovieSelect}
-            onTrailerPlay={handleTrailerPlay}
-            onTitleClick={() => navigate('/category/kinh-di')}
-          />
-        )}
-
-        {dubbedMovies?.items && (
-          <ContentRow 
-            title={t('home.dubbed')} 
-            movies={dubbedMovies.items}
-            onMovieSelect={handleMovieSelect}
-            onTrailerPlay={handleTrailerPlay}
-            onTitleClick={() => navigate('/type/phim-long-tieng')}
-          />
-        )}
-
-        {narratedMovies?.items && (
-          <ContentRow 
-            title={t('home.narrated')} 
-            movies={narratedMovies.items}
-            onMovieSelect={handleMovieSelect}
-            onTrailerPlay={handleTrailerPlay}
-            onTitleClick={() => navigate('/type/phim-thuyet-minh')}
-          />
-        )}
+          return (
+            <ContentRow 
+              key={cat.key}
+              title={t(`home.${cat.key}`)} 
+              movies={categoryInfo.data}
+              onMovieSelect={handleMovieSelect}
+              onTrailerPlay={handleTrailerPlay}
+              onTitleClick={() => navigate(categoryInfo.path)}
+            />
+          );
+        })}
       </main>
 
       <Footer />
 
-      {/* Lazy loaded search modal */}
       {showSearch && (
         <Suspense fallback={<div className="fixed inset-0 bg-background/90" />}>
           <SearchModal isOpen={showSearch} onClose={handleCloseSearch} />
         </Suspense>
       )}
 
-      {/* Exit confirmation dialog */}
       <ExitConfirmDialog 
         isOpen={showExitDialog}
         onConfirm={handleExitConfirm}

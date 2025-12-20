@@ -21,9 +21,20 @@
     "newMovies": "🔥 New Movies",
     "action": "💥 Action",
     "series": "📺 Hot Series",
+    "singleMovies": "🎬 Single Movies",
     "horror": "👻 Horror",
-    "dubbed": "🎙️ Dubbed (Lồng Tiếng)",
-    "narrated": "🗣️ Narrated (Thuyết Minh)"
+    "dubbed": "🎙️ Dubbed",
+    "narrated": "🗣️ Narrated",
+    "comedy": "😂 Comedy",
+    "romance": "💕 Romance",
+    "scifi": "🚀 Sci-Fi",
+    "animation": "🎨 Animation",
+    "korean": "🇰🇷 Korean",
+    "chinese": "🇨🇳 Chinese",
+    "japanese": "🇯🇵 Japanese",
+    "thai": "🇹🇭 Thai",
+    "usuk": "🇺🇸 US/UK",
+    "continueWatching": "▶️ Continue Watching"
   },
   "detail": {
     "back": "Go Back",
@@ -104,7 +115,15 @@
     "autoPlayMutedDesc": "Start trailer with sound muted",
     "language": "Language",
     "displayLanguage": "Display Language",
-    "displayLanguageDesc": "Choose your preferred language"
+    "displayLanguageDesc": "Choose your preferred language",
+    "homeCategories": "Home Categories",
+    "homeCategoriesDesc": "Select and arrange categories shown on home",
+    "resetCategories": "Reset to Default",
+    "performance": "Performance",
+    "lowPerformanceMode": "Low Performance Mode",
+    "lowPerformanceModeDesc": "Reduce effects for smoother playback",
+    "disableHoverCards": "Disable Hover Cards",
+    "disableHoverCardsDesc": "Turn off info cards when hovering"
   },
   "favorites": {
     "title": "My Favorites",

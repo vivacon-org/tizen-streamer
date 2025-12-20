@@ -21,9 +21,20 @@
     "newMovies": "🔥 Phim Mới",
     "action": "💥 Hành Động",
     "series": "📺 Phim Bộ Hot",
+    "singleMovies": "🎬 Phim Lẻ",
     "horror": "👻 Kinh Dị",
     "dubbed": "🎙️ Phim Lồng Tiếng",
-    "narrated": "🗣️ Phim Thuyết Minh"
+    "narrated": "🗣️ Phim Thuyết Minh",
+    "comedy": "😂 Hài Hước",
+    "romance": "💕 Tình Cảm",
+    "scifi": "🚀 Viễn Tưởng",
+    "animation": "🎨 Hoạt Hình",
+    "korean": "🇰🇷 Hàn Quốc",
+    "chinese": "🇨🇳 Trung Quốc",
+    "japanese": "🇯🇵 Nhật Bản",
+    "thai": "🇹🇭 Thái Lan",
+    "usuk": "🇺🇸 Âu Mỹ",
+    "continueWatching": "▶️ Tiếp Tục Xem"
   },
   "detail": {
     "back": "Quay lại",
@@ -104,7 +115,15 @@
     "autoPlayMutedDesc": "Bắt đầu trailer với âm thanh tắt",
     "language": "Ngôn ngữ",
     "displayLanguage": "Ngôn ngữ Hiển thị",
-    "displayLanguageDesc": "Chọn ngôn ngữ bạn muốn sử dụng"
+    "displayLanguageDesc": "Chọn ngôn ngữ bạn muốn sử dụng",
+    "homeCategories": "Danh mục trang chủ",
+    "homeCategoriesDesc": "Chọn và sắp xếp các danh mục hiển thị",
+    "resetCategories": "Đặt lại mặc định",
+    "performance": "Hiệu năng",
+    "lowPerformanceMode": "Chế độ tiết kiệm",
+    "lowPerformanceModeDesc": "Giảm hiệu ứng để chạy mượt hơn",
+    "disableHoverCards": "Tắt thẻ hover",
+    "disableHoverCardsDesc": "Tắt thẻ thông tin khi di chuột"
   },
   "favorites": {
     "title": "Yêu Thích",
