@@ -9,6 +9,7 @@ import {
   Video, Globe, Tag, Film, Volume2, VolumeX, X, Heart, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { useRemoteNavigation, useLocalizedMovie, useFavorites, useWatchHistory } from '@/presentation/hooks';
+import { RotateCcw } from 'lucide-react';
 import { config } from '@/config';
 import { toast } from 'sonner';
 
@@ -184,7 +185,12 @@ export default function MovieDetail() {
   
   // Favorites and History
   const { isFavorite, toggleFavorite } = useFavorites();
-  const { addToHistory } = useWatchHistory();
+  const { addToHistory, getHistoryItem, shouldContinue, getProgressPercent } = useWatchHistory();
+  
+  // Check if we have watch history for this movie
+  const historyItem = slug ? getHistoryItem(slug) : undefined;
+  const canContinue = slug ? shouldContinue(slug) : false;
+  const progressPercent = slug ? getProgressPercent(slug) : 0;
 
   const { data, isLoading } = useQuery({
     queryKey: ['movie', slug],
@@ -383,17 +389,52 @@ export default function MovieDetail() {
             )}
 
             {/* Watch & Favorite Buttons */}
-            <div className="flex gap-4 mb-8">
+            <div className="flex flex-wrap gap-4 mb-8">
+              {/* Continue Watching Button - only shows if we have progress */}
+              {canContinue && historyItem && (
+                <button
+                  onClick={() => {
+                    const epIdx = historyItem.serverIndex !== undefined 
+                      ? episodes[historyItem.serverIndex]?.server_data.findIndex(e => e.slug === historyItem.episodeSlug)
+                      : 0;
+                    navigate(`/watch/${slug}?ep=${epIdx >= 0 ? epIdx : 0}&server=${historyItem.serverIndex || 0}`);
+                  }}
+                  className="btn-tv-primary flex items-center gap-3 text-xl px-10 py-5 relative overflow-hidden"
+                >
+                  {/* Progress bar background */}
+                  <div 
+                    className="absolute inset-0 bg-white/20" 
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                  <div className="relative flex items-center gap-3">
+                    <RotateCcw className="w-7 h-7" />
+                    <div className="flex flex-col items-start">
+                      <span>{t('detail.continue')}</span>
+                      <span className="text-sm opacity-80">
+                        {historyItem.episodeName && `${historyItem.episodeName} • `}
+                        {Math.round(progressPercent)}%
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              )}
+              
+              {/* Watch from start button */}
               <button
                 onClick={() => {
                   addToHistory(movie);
                   navigate(`/watch/${slug}`);
                 }}
-                className="btn-tv-primary flex items-center gap-3 text-xl px-10 py-5"
+                className={`flex items-center gap-3 text-xl px-10 py-5 rounded-xl transition-all
+                           ${canContinue 
+                             ? 'bg-secondary hover:bg-secondary/80' 
+                             : 'btn-tv-primary'}`}
               >
                 <Play className="w-7 h-7" fill="currentColor" />
-                {t('detail.watchNow')}
+                {canContinue ? t('detail.watchFromStart') : t('detail.watchNow')}
               </button>
+              
+              {/* Favorite button */}
               <button
                 onClick={async () => {
                   const added = await toggleFavorite({
