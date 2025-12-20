@@ -295,6 +295,90 @@
     @apply text-xs text-primary;
   }
 
+  /* CONTINUE WATCHING ROW - Horizontal cards */
+  .continue-row-container {
+    @apply relative py-6;
+    contain: layout style;
+  }
+
+  .continue-row-scroll {
+    @apply flex gap-4 px-12 overflow-x-auto;
+    scroll-behavior: smooth;
+    transform: translateZ(0);
+  }
+
+  .continue-card {
+    @apply relative flex-shrink-0 rounded-xl overflow-hidden cursor-pointer;
+    width: 320px;
+    contain: layout paint style;
+    transform: translateZ(0);
+    transition: transform 0.2s ease-out;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  }
+
+  .continue-card:hover,
+  .continue-card:focus {
+    transform: translateZ(0) scale(1.03);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6), 0 0 0 2px hsl(0 85% 50%);
+    z-index: 10;
+  }
+
+  .continue-card-image {
+    @apply relative;
+    aspect-ratio: 16/9;
+  }
+
+  .continue-card-image img {
+    @apply w-full h-full object-cover;
+  }
+
+  .continue-card-play {
+    @apply absolute inset-0 flex items-center justify-center bg-black/40;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .continue-card:hover .continue-card-play,
+  .continue-card:focus .continue-card-play {
+    opacity: 1;
+  }
+
+  .continue-card-remove {
+    @apply absolute top-2 right-2 p-1.5 rounded-full bg-black/60 text-white/80;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .continue-card:hover .continue-card-remove,
+  .continue-card:focus .continue-card-remove {
+    opacity: 1;
+  }
+
+  .continue-card-remove:hover {
+    @apply bg-destructive text-white;
+  }
+
+  .continue-progress-bar {
+    @apply h-1 bg-white/20;
+  }
+
+  .continue-progress-fill {
+    @apply h-full bg-primary;
+    transition: width 0.3s;
+  }
+
+  .continue-card-info {
+    @apply p-3 bg-card;
+  }
+
+  .continue-card-title {
+    @apply text-sm font-semibold text-white line-clamp-1;
+  }
+
+  .continue-card-meta {
+    @apply flex items-center gap-3 mt-1 text-xs;
+  }
+
   /* Legacy support */
   .btn-tv-primary {
     @apply flex items-center gap-2 px-8 py-4 text-lg font-semibold rounded-lg;
@@ -322,6 +406,32 @@
 
   .shadow-card {
     box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  /* TV FOCUS STYLES - larger, clearer */
+  .tv-focusable {
+    @apply transition-all duration-150;
+  }
+
+  .tv-focusable:focus {
+    @apply outline-none ring-4 ring-primary ring-offset-2 ring-offset-background;
+  }
+
+  /* LOW PERFORMANCE MODE - disable animations */
+  .low-perf .movie-card-large,
+  .low-perf .movie-card-optimized,
+  .low-perf .continue-card {
+    transition: none !important;
+  }
+
+  .low-perf .movie-card-large:hover,
+  .low-perf .movie-card-optimized:hover,
+  .low-perf .continue-card:hover {
+    transform: none !important;
+  }
+
+  .low-perf .hero-bg-image {
+    will-change: auto;
   }
 }
 
