@@ -26,6 +26,7 @@ export const config = {
   // Watch history settings
   history: {
     maxItems: 30, // Keep last 30 movies
+    saveIntervalSeconds: 10, // Save progress every 10 seconds
     continueThresholdPercent: 5, // Start showing "continue" after 5%
     completedThresholdPercent: 90, // Mark as completed after 90%
   },
