@@ -1,25 +1,29 @@
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
-import { ArrowLeft, Maximize, SkipBack, SkipForward, Loader2, List, X, Play, Pause, RotateCcw, RotateCw, Volume2, VolumeX } from 'lucide-react';
-import { useRemoteNavigation } from '@/presentation/hooks';
+import { ArrowLeft, Maximize, Minimize, SkipBack, SkipForward, Loader2, List, X, Play, Pause, RotateCcw, RotateCw, Volume2, VolumeX } from 'lucide-react';
+import { useRemoteNavigation, useWatchHistory } from '@/presentation/hooks';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import Hls from 'hls.js';
+import { config } from '@/config';
 
 export default function Watch() {
   const { slug } = useParams<{ slug: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const repository = useMovieRepository();
+  const { addToHistory, updateProgress, getHistoryItem } = useWatchHistory();
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const progressRef = useRef<HTMLDivElement>(null);
+  const lastSavedTimeRef = useRef(0);
   
   const [showControls, setShowControls] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [currentEp, setCurrentEp] = useState(parseInt(searchParams.get('ep') || '0'));
@@ -39,6 +43,44 @@ export default function Watch() {
   const currentServer = episodes[selectedServer];
   const serverEpisodes = currentServer?.server_data || [];
   const currentEpisode = serverEpisodes[currentEp];
+
+  // Auto fullscreen on TV (check for Tizen/webOS)
+  useEffect(() => {
+    const isTv = typeof window !== 'undefined' && ('tizen' in window || 'webOS' in window);
+    if (isTv && containerRef.current && !document.fullscreenElement) {
+      containerRef.current.requestFullscreen?.().catch(() => {});
+    }
+    
+    // Track fullscreen state
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  // Add movie to history when episode changes
+  useEffect(() => {
+    if (data?.movie && currentEpisode) {
+      addToHistory(data.movie, {
+        slug: currentEpisode.slug,
+        name: currentEpisode.name,
+        serverIndex: selectedServer,
+      });
+    }
+  }, [data?.movie, currentEpisode, selectedServer, addToHistory]);
+
+  // Restore playback position from history
+  useEffect(() => {
+    if (!slug || !videoRef.current || useIframe) return;
+    const historyItem = getHistoryItem(slug);
+    if (historyItem?.progress && historyItem.progress > 0) {
+      // Only restore if same episode
+      if (historyItem.episodeSlug === currentEpisode?.slug) {
+        videoRef.current.currentTime = historyItem.progress;
+      }
+    }
+  }, [slug, currentEpisode?.slug, getHistoryItem, useIframe]);
 
   // Initialize HLS player
   useEffect(() => {
@@ -76,8 +118,8 @@ export default function Watch() {
         videoRef.current?.play().catch(() => {});
       });
       
-      hls.on(Hls.Events.ERROR, (_, data) => {
-        if (data.fatal) {
+      hls.on(Hls.Events.ERROR, (_, errorData) => {
+        if (errorData.fatal) {
           // Fallback to iframe on fatal error
           setUseIframe(true);
           setIsLoading(false);
@@ -102,15 +144,38 @@ export default function Watch() {
     };
   }, [currentEpisode]);
 
-  // Video event handlers
+  // Video event handlers with progress tracking
   useEffect(() => {
     const video = videoRef.current;
     if (!video || useIframe) return;
 
-    const handleTimeUpdate = () => setCurrentTime(video.currentTime);
+    const handleTimeUpdate = () => {
+      const time = video.currentTime;
+      setCurrentTime(time);
+      
+      // Save progress every 10 seconds to reduce storage writes
+      if (slug && Math.abs(time - lastSavedTimeRef.current) > config.history.saveIntervalSeconds) {
+        lastSavedTimeRef.current = time;
+        updateProgress(slug, time, video.duration, {
+          slug: currentEpisode?.slug,
+          name: currentEpisode?.name,
+          serverIndex: selectedServer,
+        });
+      }
+    };
     const handleDurationChange = () => setDuration(video.duration);
     const handlePlay = () => setIsPlaying(true);
-    const handlePause = () => setIsPlaying(false);
+    const handlePause = () => {
+      setIsPlaying(false);
+      // Save progress immediately when paused
+      if (slug && video.currentTime > 0) {
+        updateProgress(slug, video.currentTime, video.duration, {
+          slug: currentEpisode?.slug,
+          name: currentEpisode?.name,
+          serverIndex: selectedServer,
+        });
+      }
+    };
     const handleWaiting = () => setIsLoading(true);
     const handleCanPlay = () => setIsLoading(false);
 
@@ -122,6 +187,14 @@ export default function Watch() {
     video.addEventListener('canplay', handleCanPlay);
 
     return () => {
+      // Save final progress on unmount
+      if (slug && video.currentTime > 0) {
+        updateProgress(slug, video.currentTime, video.duration, {
+          slug: currentEpisode?.slug,
+          name: currentEpisode?.name,
+          serverIndex: selectedServer,
+        });
+      }
       video.removeEventListener('timeupdate', handleTimeUpdate);
       video.removeEventListener('durationchange', handleDurationChange);
       video.removeEventListener('play', handlePlay);
@@ -129,7 +202,7 @@ export default function Watch() {
       video.removeEventListener('waiting', handleWaiting);
       video.removeEventListener('canplay', handleCanPlay);
     };
-  }, [useIframe]);
+  }, [useIframe, slug, currentEpisode, selectedServer, updateProgress]);
 
   // Auto-hide controls
   useEffect(() => {
@@ -154,11 +227,6 @@ export default function Watch() {
     if (!videoRef.current || useIframe) return;
     videoRef.current.currentTime = Math.max(0, Math.min(duration, videoRef.current.currentTime + seconds));
   }, [duration, useIframe]);
-
-  const seekTo = useCallback((time: number) => {
-    if (!videoRef.current || useIframe) return;
-    videoRef.current.currentTime = time;
-  }, [useIframe]);
 
   const toggleMute = useCallback(() => {
     if (!videoRef.current || useIframe) return;
@@ -229,20 +297,21 @@ export default function Watch() {
     onPlayPause: togglePlay,
   });
 
-  const toggleFullscreen = () => {
+  const toggleFullscreen = useCallback(() => {
     if (!containerRef.current) return;
     if (document.fullscreenElement) {
       document.exitFullscreen();
     } else {
       containerRef.current.requestFullscreen();
     }
-  };
+  }, []);
 
-  const changeEpisode = (index: number) => {
+  const changeEpisode = useCallback((index: number) => {
     setCurrentEp(index);
     setIsLoading(true);
     setCurrentTime(0);
-  };
+    lastSavedTimeRef.current = 0;
+  }, []);
 
   const formatTime = (seconds: number) => {
     if (!seconds || isNaN(seconds)) return '0:00';
@@ -275,6 +344,7 @@ export default function Watch() {
       ref={containerRef}
       className="min-h-screen bg-black relative"
       onMouseMove={() => setShowControls(true)}
+      onClick={() => !useIframe && togglePlay()}
     >
       {/* Video Player */}
       {useIframe ? (
@@ -285,23 +355,17 @@ export default function Watch() {
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         />
       ) : (
-        <>
-          <video
-            ref={videoRef}
-            className="w-full h-screen object-contain bg-black"
-            playsInline
-          />
-          {/* Click area for play/pause - behind controls */}
-          <div 
-            className="absolute inset-0 z-10 cursor-pointer"
-            onClick={togglePlay}
-          />
-        </>
+        <video
+          ref={videoRef}
+          className="w-full h-screen object-contain bg-black"
+          playsInline
+          onClick={(e) => e.stopPropagation()}
+        />
       )}
 
       {/* Loading Overlay */}
       {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/80 z-10">
+        <div className="absolute inset-0 flex items-center justify-center bg-black/80 z-30 pointer-events-none">
           <div className="text-center">
             <Loader2 className="w-16 h-16 animate-spin text-primary mx-auto mb-4" />
             <p className="text-muted-foreground">Đang tải video...</p>
@@ -309,35 +373,28 @@ export default function Watch() {
         </div>
       )}
 
-      {/* Controls Overlay - pointer-events-none allows clicks through to video container */}
+      {/* Controls Overlay */}
       <div 
-        className={`absolute inset-0 z-20 pointer-events-none transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-0 z-20 transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        onClick={(e) => e.stopPropagation()}
       >
         {/* Top Bar */}
-        <div 
-          className="absolute top-0 left-0 right-0 p-6 bg-gradient-to-b from-black/90 to-transparent pointer-events-auto"
-          onClick={(e) => e.stopPropagation()}
-        >
+        <div className="absolute top-0 left-0 right-0 p-6 bg-gradient-to-b from-black/90 to-transparent">
           <div className="flex items-center gap-4">
             <button 
-              onClick={(e) => { 
-                e.stopPropagation(); 
-                console.log('Back button clicked, navigating to:', `/movie/${slug}`);
-                navigate(`/movie/${slug}`);
-              }} 
+              onClick={() => navigate(`/movie/${slug}`)} 
               className="p-2 hover:bg-white/10 rounded-full transition-colors"
             >
               <ArrowLeft className="w-6 h-6" />
             </button>
-            <div className="flex-1" onClick={(e) => e.stopPropagation()}>
+            <div className="flex-1">
               <h1 className="text-tv-xl font-semibold">{data.movie.name}</h1>
               {currentEpisode && <p className="text-muted-foreground">{currentEpisode.name}</p>}
             </div>
-            {/* Server/Version selector - vietsub, thuyết minh, lồng tiếng */}
+            {/* Server/Version selector */}
             {episodes.length > 0 && (
               <select
                 value={selectedServer}
-                onClick={(e) => e.stopPropagation()}
                 onChange={(e) => {
                   setSelectedServer(parseInt(e.target.value));
                   setCurrentEp(0);
@@ -355,25 +412,25 @@ export default function Watch() {
               </select>
             )}
             <button 
-              onClick={(e) => { e.stopPropagation(); setShowEpisodeList(!showEpisodeList); }}
+              onClick={() => setShowEpisodeList(!showEpisodeList)}
               className="p-2 hover:bg-white/10 rounded-full transition-colors"
             >
               <List className="w-6 h-6" />
             </button>
             <button 
-              onClick={(e) => { e.stopPropagation(); toggleFullscreen(); }} 
+              onClick={toggleFullscreen} 
               className="p-2 hover:bg-white/10 rounded-full transition-colors"
             >
-              <Maximize className="w-6 h-6" />
+              {isFullscreen ? <Minimize className="w-6 h-6" /> : <Maximize className="w-6 h-6" />}
             </button>
           </div>
         </div>
 
-        {/* Center Play Button (when paused) - only the button captures clicks */}
+        {/* Center Play Button (when paused) */}
         {!isPlaying && !isLoading && !useIframe && (
-          <div className="absolute inset-0 flex items-center justify-center">
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <button 
-              onClick={(e) => { e.stopPropagation(); togglePlay(); }}
+              onClick={togglePlay}
               className="w-20 h-20 rounded-full bg-primary/80 flex items-center justify-center hover:bg-primary transition-colors pointer-events-auto"
             >
               <Play className="w-10 h-10 text-primary-foreground ml-1" fill="currentColor" />
@@ -382,10 +439,7 @@ export default function Watch() {
         )}
 
         {/* Bottom Bar */}
-        <div 
-          className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/90 to-transparent pointer-events-auto"
-          onClick={(e) => e.stopPropagation()}
-        >
+        <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/90 to-transparent">
           {/* Progress Bar */}
           {!useIframe && (
             <div 
@@ -427,27 +481,27 @@ export default function Watch() {
               {!useIframe && (
                 <>
                   <button 
-                    onClick={(e) => { e.stopPropagation(); seek(-10); }}
+                    onClick={() => seek(-10)}
                     className="p-2 hover:bg-white/10 rounded-full transition-colors"
                     title="-10s"
                   >
                     <RotateCcw className="w-5 h-5" />
                   </button>
                   <button 
-                    onClick={(e) => { e.stopPropagation(); togglePlay(); }}
+                    onClick={togglePlay}
                     className="p-3 bg-white/10 hover:bg-white/20 rounded-full transition-colors"
                   >
                     {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 ml-0.5" />}
                   </button>
                   <button 
-                    onClick={(e) => { e.stopPropagation(); seek(10); }}
+                    onClick={() => seek(10)}
                     className="p-2 hover:bg-white/10 rounded-full transition-colors"
                     title="+10s"
                   >
                     <RotateCw className="w-5 h-5" />
                   </button>
                   <button 
-                    onClick={(e) => { e.stopPropagation(); toggleMute(); }}
+                    onClick={toggleMute}
                     className="p-2 hover:bg-white/10 rounded-full transition-colors"
                   >
                     {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
@@ -492,7 +546,10 @@ export default function Watch() {
       </div>
 
       {/* Episode List Sidebar */}
-      <div className={`absolute right-0 top-0 bottom-0 w-80 bg-background/95 transform transition-transform duration-300 z-20 ${showEpisodeList ? 'translate-x-0' : 'translate-x-full'}`}>
+      <div 
+        className={`absolute right-0 top-0 bottom-0 w-80 bg-background/95 transform transition-transform duration-300 z-30 ${showEpisodeList ? 'translate-x-0' : 'translate-x-full'}`}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="p-4 h-full flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold">Danh sách tập</h3>
