@@ -394,10 +394,12 @@ export default function MovieDetail() {
               {canContinue && historyItem && (
                 <button
                   onClick={() => {
-                    const epIdx = historyItem.serverIndex !== undefined 
-                      ? episodes[historyItem.serverIndex]?.server_data.findIndex(e => e.slug === historyItem.episodeSlug)
-                      : 0;
-                    navigate(`/watch/${slug}?ep=${epIdx >= 0 ? epIdx : 0}&server=${historyItem.serverIndex || 0}`);
+                    // Find episode index for the saved episode
+                    const serverIdx = historyItem.serverIndex ?? 0;
+                    const epIdx = episodes[serverIdx]?.server_data.findIndex(e => e.slug === historyItem.episodeSlug) ?? 0;
+                    // Pass resume timestamp
+                    const resumeTime = historyItem.progress ? Math.floor(historyItem.progress) : 0;
+                    navigate(`/watch/${slug}?ep=${Math.max(0, epIdx)}&server=${serverIdx}&t=${resumeTime}`);
                   }}
                   className="btn-tv-primary flex items-center gap-3 text-xl px-10 py-5 relative overflow-hidden"
                 >

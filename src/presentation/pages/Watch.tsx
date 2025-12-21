@@ -18,6 +18,7 @@ export default function Watch() {
   const hlsRef = useRef<Hls | null>(null);
   const progressRef = useRef<HTMLDivElement>(null);
   const lastSavedTimeRef = useRef(0);
+  const resumeTimeRef = useRef<number | null>(null);
   
   const [showControls, setShowControls] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
@@ -27,11 +28,14 @@ export default function Watch() {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [currentEp, setCurrentEp] = useState(parseInt(searchParams.get('ep') || '0'));
-  const [selectedServer, setSelectedServer] = useState(0);
+  const [selectedServer, setSelectedServer] = useState(parseInt(searchParams.get('server') || '0'));
   const [showEpisodeList, setShowEpisodeList] = useState(false);
   const [useIframe, setUseIframe] = useState(false);
   const [hoverTime, setHoverTime] = useState<number | null>(null);
   const [hoverPosition, setHoverPosition] = useState(0);
+  
+  // Get resume time from URL param (for continue watching)
+  const resumeTimeParam = searchParams.get('t');
 
   const { data, isLoading: isDataLoading } = useQuery({
     queryKey: ['movie', slug],
@@ -70,17 +74,39 @@ export default function Watch() {
     }
   }, [data?.movie, currentEpisode, selectedServer, addToHistory]);
 
-  // Restore playback position from history
+  // Restore playback position from URL param or history
   useEffect(() => {
-    if (!slug || !videoRef.current || useIframe) return;
+    if (!videoRef.current || useIframe) return;
+    
+    // Priority 1: URL param ?t=seconds (from continue watching button)
+    if (resumeTimeParam && !resumeTimeRef.current) {
+      const resumeTime = parseInt(resumeTimeParam);
+      if (resumeTime > 0) {
+        resumeTimeRef.current = resumeTime;
+        // Wait for video to be ready before seeking
+        const video = videoRef.current;
+        const seekWhenReady = () => {
+          if (video.readyState >= 1 && resumeTimeRef.current) {
+            video.currentTime = resumeTimeRef.current;
+            resumeTimeRef.current = null;
+          }
+        };
+        video.addEventListener('loadedmetadata', seekWhenReady, { once: true });
+        // Also try immediately in case already loaded
+        seekWhenReady();
+        return;
+      }
+    }
+    
+    // Priority 2: History (if same episode)
+    if (!slug) return;
     const historyItem = getHistoryItem(slug);
     if (historyItem?.progress && historyItem.progress > 0) {
-      // Only restore if same episode
       if (historyItem.episodeSlug === currentEpisode?.slug) {
         videoRef.current.currentTime = historyItem.progress;
       }
     }
-  }, [slug, currentEpisode?.slug, getHistoryItem, useIframe]);
+  }, [slug, currentEpisode?.slug, getHistoryItem, useIframe, resumeTimeParam]);
 
   // Initialize HLS player
   useEffect(() => {
