@@ -245,7 +245,7 @@ export default function Watch() {
     }
   }, [duration, useIframe]);
 
-  // Remote navigation with long-press support
+  // Remote navigation with long-press support for TV
   useRemoteNavigation({
     onBack: () => {
       if (showEpisodeList) {
@@ -254,8 +254,28 @@ export default function Watch() {
         navigate(`/movie/${slug}`);
       }
     },
+    // OK button = toggle play/pause
+    onSelect: () => {
+      if (!useIframe) {
+        togglePlay();
+        setShowControls(true);
+      }
+    },
     onNavigate: (dir) => {
       setShowControls(true);
+      // Down arrow = show controls/progress bar
+      if (dir === 'down') {
+        if (!showControls) {
+          setShowControls(true);
+        }
+        return;
+      }
+      // Up arrow = toggle episode list
+      if (dir === 'up') {
+        setShowEpisodeList(prev => !prev);
+        return;
+      }
+      // Left/Right = seek (only when not in episode list)
       if (dir === 'right') {
         if (showEpisodeList) return;
         seek(10);
@@ -267,9 +287,6 @@ export default function Watch() {
         }
         seek(-10);
       }
-      if (dir === 'up') {
-        setShowEpisodeList(true);
-      }
     },
     onLongPress: (dir, isHolding) => {
       if (!videoRef.current || useIframe || showEpisodeList) return;
@@ -280,9 +297,23 @@ export default function Watch() {
         videoRef.current.currentTime = Math.max(0, Math.min(duration, videoRef.current.currentTime + seekAmount));
       }
     },
+    // Media keys from TV remote
+    onPlayPause: () => {
+      if (!useIframe) togglePlay();
+    },
+    onPlay: () => {
+      if (!useIframe && videoRef.current) videoRef.current.play();
+    },
+    onPause: () => {
+      if (!useIframe && videoRef.current) videoRef.current.pause();
+    },
+    onRewind: () => seek(-30),
+    onFastForward: () => seek(30),
+    // Color keys
     onColorKey: (color) => {
+      setShowControls(true);
       if (color === 'blue') {
-        setShowEpisodeList(!showEpisodeList);
+        setShowEpisodeList(prev => !prev);
       }
       if (color === 'red' && currentEp > 0) {
         changeEpisode(currentEp - 1);
@@ -291,10 +322,9 @@ export default function Watch() {
         changeEpisode(currentEp + 1);
       }
       if (color === 'yellow') {
-        togglePlay();
+        toggleMute();
       }
     },
-    onPlayPause: togglePlay,
   });
 
   const toggleFullscreen = useCallback(() => {
@@ -342,9 +372,8 @@ export default function Watch() {
   return (
     <div 
       ref={containerRef}
-      className="min-h-screen bg-black relative"
+      className="min-h-screen bg-black relative select-none"
       onMouseMove={() => setShowControls(true)}
-      onClick={() => !useIframe && togglePlay()}
     >
       {/* Video Player */}
       {useIframe ? (
