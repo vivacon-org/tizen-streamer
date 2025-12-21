@@ -10,26 +10,45 @@ const MAX_HISTORY = config.history.maxItems;
 export function useWatchHistory() {
   const [history, setHistory] = useState<WatchHistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  // Debounce saves to reduce storage writes
+  
+  // Use ref to avoid dependency issues in callbacks
+  const historyRef = useRef<WatchHistoryItem[]>([]);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const pendingHistoryRef = useRef<WatchHistoryItem[] | null>(null);
 
-  // Load history from storage
+  // Keep ref in sync with state
   useEffect(() => {
+    historyRef.current = history;
+  }, [history]);
+
+  // Load history from storage - only once on mount
+  useEffect(() => {
+    let mounted = true;
+    
     const loadHistory = async () => {
       try {
         const stored = await storageService.get<WatchHistoryItem[]>(StorageKeys.HISTORY);
-        setHistory(stored || []);
+        if (mounted) {
+          const data = stored || [];
+          setHistory(data);
+          historyRef.current = data;
+        }
       } catch (e) {
         console.warn('Failed to load history:', e);
-        setHistory([]);
+        if (mounted) {
+          setHistory([]);
+          historyRef.current = [];
+        }
       } finally {
-        setIsLoading(false);
+        if (mounted) {
+          setIsLoading(false);
+        }
       }
     };
     loadHistory();
 
     return () => {
+      mounted = false;
       // Save any pending changes on unmount
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
@@ -40,9 +59,10 @@ export function useWatchHistory() {
     };
   }, []);
 
-  // Debounced save to storage (reduces writes for progress updates)
-  const saveHistory = useCallback(async (newHistory: WatchHistoryItem[], immediate = false) => {
+  // Debounced save to storage (stable - no dependencies)
+  const saveHistory = useCallback((newHistory: WatchHistoryItem[], immediate = false) => {
     setHistory(newHistory);
+    historyRef.current = newHistory;
     pendingHistoryRef.current = newHistory;
     
     if (saveTimeoutRef.current) {
@@ -50,54 +70,49 @@ export function useWatchHistory() {
     }
     
     if (immediate) {
-      try {
-        await storageService.set(StorageKeys.HISTORY, newHistory);
-        pendingHistoryRef.current = null;
-      } catch (e) {
-        console.warn('Failed to save history:', e);
-      }
+      storageService.set(StorageKeys.HISTORY, newHistory)
+        .then(() => { pendingHistoryRef.current = null; })
+        .catch(e => console.warn('Failed to save history:', e));
     } else {
       // Debounce saves by 2 seconds for progress updates
-      saveTimeoutRef.current = setTimeout(async () => {
-        try {
-          if (pendingHistoryRef.current) {
-            await storageService.set(StorageKeys.HISTORY, pendingHistoryRef.current);
-            pendingHistoryRef.current = null;
-          }
-        } catch (e) {
-          console.warn('Failed to save history:', e);
+      saveTimeoutRef.current = setTimeout(() => {
+        if (pendingHistoryRef.current) {
+          storageService.set(StorageKeys.HISTORY, pendingHistoryRef.current)
+            .then(() => { pendingHistoryRef.current = null; })
+            .catch(e => console.warn('Failed to save history:', e));
         }
       }, 2000);
     }
   }, []);
 
-  // Add or update movie in history
-  const addToHistory = useCallback(async (
+  // Add or update movie in history (uses ref, not state)
+  const addToHistory = useCallback((
     movie: Movie | WatchHistoryItem,
     episodeInfo?: { slug?: string; name?: string; serverIndex?: number; progress?: number; duration?: number }
   ) => {
-    // Remove existing entry for this movie (we'll add updated one at top)
-    const filtered = history.filter(h => h.slug !== movie.slug);
+    const current = historyRef.current;
+    const filtered = current.filter(h => h.slug !== movie.slug);
     
     const historyItem = 'watchedAt' in movie 
       ? { ...movie, ...episodeInfo, watchedAt: Date.now() }
       : movieToHistoryItem(movie, episodeInfo);
     
     const newHistory = [historyItem, ...filtered].slice(0, MAX_HISTORY);
-    await saveHistory(newHistory, true); // Immediate save for new entries
-  }, [history, saveHistory]);
+    saveHistory(newHistory, true);
+  }, [saveHistory]);
 
-  // Update watch progress for existing history item (debounced)
-  const updateProgress = useCallback(async (
+  // Update watch progress for existing history item (debounced, uses ref)
+  const updateProgress = useCallback((
     slug: string,
     progress: number,
     duration?: number,
     episodeInfo?: { slug?: string; name?: string; serverIndex?: number }
   ) => {
-    const existingIndex = history.findIndex(h => h.slug === slug);
+    const current = historyRef.current;
+    const existingIndex = current.findIndex(h => h.slug === slug);
     if (existingIndex === -1) return;
 
-    const updated = [...history];
+    const updated = [...current];
     updated[existingIndex] = {
       ...updated[existingIndex],
       progress,
@@ -110,28 +125,29 @@ export function useWatchHistory() {
       }),
     };
 
-    await saveHistory(updated, false); // Debounced save for progress
-  }, [history, saveHistory]);
+    saveHistory(updated, false);
+  }, [saveHistory]);
 
   // Remove item from history
-  const removeFromHistory = useCallback(async (slug: string) => {
-    const newHistory = history.filter(h => h.slug !== slug);
-    await saveHistory(newHistory, true);
-  }, [history, saveHistory]);
+  const removeFromHistory = useCallback((slug: string) => {
+    const current = historyRef.current;
+    const newHistory = current.filter(h => h.slug !== slug);
+    saveHistory(newHistory, true);
+  }, [saveHistory]);
 
-  // Get specific history item
-  const getHistoryItem = useCallback((slug: string) => {
-    return history.find(h => h.slug === slug);
-  }, [history]);
+  // Get specific history item (uses ref for stable reference)
+  const getHistoryItem = useCallback((slug: string): WatchHistoryItem | undefined => {
+    return historyRef.current.find(h => h.slug === slug);
+  }, []);
 
   // Check if movie is in history
-  const isInHistory = useCallback((slug: string) => {
-    return history.some(h => h.slug === slug);
-  }, [history]);
+  const isInHistory = useCallback((slug: string): boolean => {
+    return historyRef.current.some(h => h.slug === slug);
+  }, []);
 
   // Clear all history
-  const clearHistory = useCallback(async () => {
-    await saveHistory([], true);
+  const clearHistory = useCallback(() => {
+    saveHistory([], true);
   }, [saveHistory]);
 
   // Get continue watching (movies with progress between thresholds)
@@ -142,19 +158,21 @@ export function useWatchHistory() {
            percentage < config.history.completedThresholdPercent;
   });
 
-  // Get watch progress percentage for a movie
+  // Get watch progress percentage for a movie (uses ref)
   const getProgressPercent = useCallback((slug: string): number => {
-    const item = history.find(h => h.slug === slug);
+    const item = historyRef.current.find(h => h.slug === slug);
     if (!item?.progress || !item?.duration) return 0;
     return Math.min(100, (item.progress / item.duration) * 100);
-  }, [history]);
+  }, []);
 
-  // Check if should show "continue" button
+  // Check if should show "continue" button (uses ref)
   const shouldContinue = useCallback((slug: string): boolean => {
-    const percent = getProgressPercent(slug);
+    const item = historyRef.current.find(h => h.slug === slug);
+    if (!item?.progress || !item?.duration) return false;
+    const percent = (item.progress / item.duration) * 100;
     return percent > config.history.continueThresholdPercent && 
            percent < config.history.completedThresholdPercent;
-  }, [getProgressPercent]);
+  }, []);
 
   return {
     history,
