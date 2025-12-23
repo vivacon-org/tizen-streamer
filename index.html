@@ -2,23 +2,23 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Tizen TV CSP - allows external APIs and inline scripts -->
-    <meta http-equiv="Content-Security-Policy" content="default-src * 'self' data: blob:; script-src * 'self' 'unsafe-inline' 'unsafe-eval'; style-src * 'self' 'unsafe-inline'; img-src * 'self' data: blob:; media-src * 'self' data: blob:; connect-src * 'self'; font-src * 'self' data:;">
-    <title>Movie App</title>
+    <!-- TV fixed viewport -->
+    <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <!-- Tizen CSP -->
+    <meta http-equiv="Content-Security-Policy" content="default-src * 'self' data: blob:; script-src * 'self' 'unsafe-inline' 'unsafe-eval'; style-src * 'self' 'unsafe-inline'; img-src * 'self' data: blob: https:; media-src * 'self' data: blob: https:; connect-src * 'self' https: wss:; font-src * 'self' data:;">
+    <title>TV Movie</title>
     <meta name="description" content="Movie Streaming App for Smart TV" />
-    <meta name="author" content="Lovable" />
-
-    <meta property="og:title" content="Movie App" />
-    <meta property="og:description" content="Movie Streaming App for Smart TV" />
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
-
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@Lovable" />
-    <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+    <style>
+      /* Critical inline CSS for instant first paint */
+      *{margin:0;padding:0;box-sizing:border-box}
+      html,body,#root{width:100%;height:100%;overflow:hidden}
+      body{background:#080a0f;color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+      #root:empty{display:flex;align-items:center;justify-content:center;height:100vh}
+      #root:empty::after{content:'';width:48px;height:48px;border:4px solid #333;border-top-color:#e53935;border-radius:50%;animation:spin 1s linear infinite}
+      @keyframes spin{to{transform:rotate(360deg)}}
+    </style>
   </head>
-
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
