@@ -5,6 +5,8 @@ import { componentTagger } from "lovable-tagger";
 
 // Tizen TV 2021 optimized config
 export default defineConfig(({ mode }) => ({
+  // Use relative paths for file:// protocol (Tizen)
+  base: './',
   server: {
     host: "::",
     port: 8080,
