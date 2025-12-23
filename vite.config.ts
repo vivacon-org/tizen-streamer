@@ -2,9 +2,8 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
-import legacy from "@vitejs/plugin-legacy";
 
-// https://vitejs.dev/config/
+// Tizen TV 2021 optimized config
 export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
@@ -13,13 +12,6 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     mode === "development" && componentTagger(),
-    // Legacy plugin for Tizen TV (older WebKit engine)
-    mode === "production" && legacy({
-      targets: ['chrome >= 47', 'safari >= 10', 'ios >= 10'],
-      additionalLegacyPolyfills: ['regenerator-runtime/runtime'],
-      renderLegacyChunks: true,
-      modernPolyfills: true,
-    }),
   ].filter(Boolean),
   resolve: {
     alias: {
@@ -27,22 +19,47 @@ export default defineConfig(({ mode }) => ({
     },
   },
   build: {
-    // Tizen TV compatibility
+    // ES2015 for Tizen 2021 WebKit
     target: 'es2015',
     cssTarget: 'chrome61',
+    // Single CSS file
+    cssCodeSplit: false,
+    // Aggressive minification
     minify: 'terser',
     terserOptions: {
       compress: {
-        drop_console: false, // Keep console for debugging
+        drop_console: mode === 'production',
+        drop_debugger: true,
+        passes: 2,
+      },
+      mangle: {
+        safari10: true, // Important for older WebKit
+      },
+      format: {
+        comments: false,
       },
     },
     rollupOptions: {
       output: {
-        // Ensure consistent file names for Tizen
-        entryFileNames: 'assets/[name].js',
-        chunkFileNames: 'assets/[name].js',
-        assetFileNames: 'assets/[name].[ext]',
+        // Single JS bundle - no code splitting
+        manualChunks: undefined,
+        inlineDynamicImports: true,
+        entryFileNames: 'app.js',
+        assetFileNames: (assetInfo) => {
+          if (assetInfo.name?.endsWith('.css')) {
+            return 'app.css';
+          }
+          return 'assets/[name][extname]';
+        },
       },
     },
+    // Smaller chunks
+    chunkSizeWarningLimit: 500,
+    // Source maps off for production
+    sourcemap: false,
+  },
+  // Optimize deps
+  optimizeDeps: {
+    include: ['react', 'react-dom', 'react-router-dom'],
   },
 }));

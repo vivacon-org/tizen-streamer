@@ -1,36 +1,45 @@
 import { createRoot } from "react-dom/client";
-import App from "./App.tsx";
+import App from "./App";
 import "./index.css";
 import "./i18n";
 
-// Tizen TV debugging - log when app starts
-console.log('[TizenApp] Starting application...');
-console.log('[TizenApp] User Agent:', navigator.userAgent);
-console.log('[TizenApp] Tizen available:', typeof (window as any).tizen !== 'undefined');
+// Detect Tizen
+const isTizen = typeof window !== 'undefined' && 'tizen' in window;
 
-// Handle Tizen visibility change (app goes to background)
-document.addEventListener('visibilitychange', () => {
-  console.log('[TizenApp] Visibility changed:', document.visibilityState);
-});
-
-// Ensure DOM is ready before mounting
-const mount = () => {
-  const rootElement = document.getElementById("root");
-  if (!rootElement) {
-    console.error('[TizenApp] Root element not found!');
-    return;
-  }
+// Tizen TV key registration
+const registerTizenKeys = () => {
+  if (!isTizen) return;
   
-  console.log('[TizenApp] Mounting React app...');
   try {
-    createRoot(rootElement).render(<App />);
-    console.log('[TizenApp] React app mounted successfully');
-  } catch (error) {
-    console.error('[TizenApp] Failed to mount React app:', error);
+    const tizen = (window as any).tizen;
+    if (tizen?.tvinputdevice) {
+      const keys = ['MediaPlay', 'MediaPause', 'MediaPlayPause', 'MediaStop', 'MediaRewind', 'MediaFastForward'];
+      keys.forEach(key => {
+        try { tizen.tvinputdevice.registerKey(key); } catch {}
+      });
+    }
+  } catch {}
+};
+
+// Mount React app
+const mount = () => {
+  const root = document.getElementById("root");
+  if (!root) return;
+  
+  registerTizenKeys();
+  
+  try {
+    createRoot(root).render(<App />);
+  } catch (e) {
+    // Fallback error display for Tizen debugging
+    root.innerHTML = `<div style="padding:48px;color:#fff;font-size:24px">
+      <h1>Error</h1>
+      <pre style="margin-top:16px;font-size:14px;color:#888">${e}</pre>
+    </div>`;
   }
 };
 
-// Wait for DOM ready
+// Ensure DOM ready
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', mount);
 } else {

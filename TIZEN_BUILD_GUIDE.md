@@ -1,121 +1,93 @@
-# Tizen TV Build & Debug Guide
+# Tizen TV Build Guide
 
-## Building for Tizen TV
+## Quick Build
 
-### 1. Build the project
 ```bash
 npm run build
 ```
 
-The build output will be in the `dist/` folder.
+This produces a **single bundle** in `dist/`:
+- `index.html` - Entry point
+- `app.js` - All JavaScript (single file)  
+- `app.css` - All styles (single file)
 
-### 2. Prepare for Tizen Studio
+## Deploy to Tizen TV
 
-Copy these files to your Tizen project:
-- All files from `dist/` folder
-- `public/config.xml` → root of Tizen project
-
-Your Tizen project structure should look like:
-```
-YourTizenProject/
-├── config.xml          (from public/config.xml)
-├── index.html          (from dist/)
-├── assets/
-│   ├── index.js        (from dist/assets/)
-│   ├── index.css       (from dist/assets/)
-│   └── ...
-└── favicon.ico
-```
-
-### 3. Update config.xml
-
-Edit `config.xml` and update:
-- `id` - Your unique app ID (e.g., `http://yourdomain/yourapp`)
-- `tizen:application id` - Must be unique (format: `XXXXXXXXXX.AppName`)
-- `name` - Your app display name
-
-### 4. Required Tizen Privileges
-
-The config.xml includes these privileges:
-- `http://tizen.org/privilege/internet` - For API calls
-- `http://tizen.org/privilege/tv.inputdevice` - For remote control keys
-- `http://tizen.org/privilege/application.launch` - For app control
-
-## Debugging Black Screen Issues
-
-### Common Causes
-
-1. **JavaScript Errors** - Check Tizen Studio console for errors
-2. **CSP (Content Security Policy)** - Already configured in index.html
-3. **ES Module Issues** - Legacy plugin handles this
-4. **Network Issues** - Check if API URLs are accessible
-
-### Debug Steps
-
-1. **Enable Tizen Console Logging**
-   - In Tizen Studio: Right-click project → Debug As → Tizen Web Application
-   - View console in "Console" tab
-
-2. **Check if app loads**
-   - Look for `[TizenApp] Starting application...` in console
-   - If not seen, JavaScript failed to load
-
-3. **Check network**
-   - Open Chrome DevTools remotely: `http://<TV_IP>:9998`
-   - Go to Network tab
-
-### Remote Debugging
-
-1. On TV, enable Developer Mode:
-   - Settings → General → System Manager → Developer Mode → Enable
-
-2. Connect via Chrome:
+1. **Copy files to Tizen project:**
    ```
-   chrome://inspect
+   dist/
+   ├── index.html
+   ├── app.js
+   ├── app.css
+   └── assets/
    ```
-   Or navigate to: `http://<TV_IP>:9998`
 
-### Tizen Simulator vs Real TV
+2. **Copy config.xml:**
+   ```bash
+   cp public/config.xml dist/config.xml
+   ```
 
-The simulator may behave differently. Test on a real TV when possible:
-- Simulator uses different WebKit version
-- Network restrictions may differ
-- Performance is different
+3. **In Tizen Studio:**
+   - File → Import → Tizen → Tizen Web Project
+   - Select the `dist` folder
+   - Right-click → Run As → Tizen Web Application
 
-## Tizen TV WebKit Limitations
+## Tizen 2021 Compatibility
 
-- Uses WebKit based on Chrome 47-56 (depending on TV year)
-- Some modern CSS features may not work
-- ES6+ features require polyfills (handled by legacy plugin)
+This build is optimized for Tizen 2021 (WebKit-based):
+- ES2015 target (no modern JS features)
+- Single bundle (no code splitting)
+- System fonts (no external CDN)
+- Minimal CSS animations
+- No blur/backdrop-filter effects
+- GPU-accelerated transforms only
 
-## Quick Fixes
+## Debugging
 
-### If still black screen:
+1. **Tizen Studio:**
+   - Run As → Debug Web Application
+   - Check Console for errors
 
-1. **Check dist/index.html** - Ensure script tags point to correct paths
-2. **Verify assets exist** - All JS/CSS files must be in dist/assets/
-3. **Try without lazy loading** - Comment out lazy imports in App.tsx for testing
-4. **Reduce app complexity** - Test with minimal App.tsx first
+2. **Remote Debug:**
+   - Enable Developer Mode on TV
+   - Connect via IP: `http://<TV_IP>:9222`
 
-### Minimal Test App
+## Common Issues
 
-Replace `src/App.tsx` temporarily:
+| Issue | Solution |
+|-------|----------|
+| Black screen | Check console for JS errors |
+| Slow performance | Disable animations in Settings |
+| Remote not working | Check key registration |
+| Video not playing | Verify HLS support |
+
+## Bundle Size Tips
+
+- Target: < 500KB JS, < 50KB CSS
+- Remove unused components
+- Use system fonts
+- Inline critical CSS
+
+## Minimal Test App
+
+If black screen, replace `src/App.tsx` temporarily:
+
 ```tsx
 const App = () => (
   <div style={{ 
     width: '100vw', 
     height: '100vh', 
-    background: 'blue', 
+    background: '#1a1a2e', 
     color: 'white',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     fontSize: '48px'
   }}>
-    Tizen Test - If you see this, React works!
+    Tizen Test OK
   </div>
 );
 export default App;
 ```
 
-If this works, the issue is in your app code, not the build setup.
+If this works, the issue is in app code, not build setup.
