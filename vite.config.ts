@@ -1,10 +1,10 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
-import legacy from "@vitejs/plugin-legacy";
+import { viteSingleFile } from "vite-plugin-singlefile";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 
-// Tizen TV 2021 optimized config
+// Tizen TV optimized config - Single file bundle for file:// protocol
 export default defineConfig(({ mode }) => ({
   base: './',
   server: {
@@ -13,13 +13,8 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
-    // Legacy plugin for file:// protocol compatibility on Tizen
-    legacy({
-      targets: ['chrome 61', 'safari 10'],
-      additionalLegacyPolyfills: ['regenerator-runtime/runtime'],
-      renderLegacyChunks: true,
-      modernPolyfills: false,
-    }),
+    // Inline all JS/CSS into HTML for file:// compatibility (production only)
+    mode === "production" && viteSingleFile({ removeViteModuleLoader: true }),
     mode === "development" && componentTagger(),
   ].filter(Boolean),
   resolve: {
@@ -28,7 +23,6 @@ export default defineConfig(({ mode }) => ({
     },
   },
   build: {
-    cssTarget: 'chrome61',
     cssCodeSplit: false,
     minify: 'terser',
     terserOptions: {
@@ -50,8 +44,9 @@ export default defineConfig(({ mode }) => ({
         inlineDynamicImports: true,
       },
     },
-    chunkSizeWarningLimit: 500,
+    chunkSizeWarningLimit: 1000,
     sourcemap: false,
+    assetsInlineLimit: 100000000, // Inline all assets
   },
   optimizeDeps: {
     include: ['react', 'react-dom', 'react-router-dom'],
