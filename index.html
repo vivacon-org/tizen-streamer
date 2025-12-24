@@ -7,7 +7,6 @@
     <meta http-equiv="Content-Security-Policy" content="default-src * 'self' data: blob:; script-src * 'self' 'unsafe-inline' 'unsafe-eval'; style-src * 'self' 'unsafe-inline'; img-src * 'self' data: blob: https:; media-src * 'self' data: blob: https:; connect-src * 'self' https: wss:; font-src * 'self' data:;">
     <title>TV Movie</title>
     <meta name="description" content="Movie Streaming App for Smart TV" />
-    <link rel="stylesheet" href="./app.css" />
     <style>
       *{margin:0;padding:0;box-sizing:border-box}
       html,body,#root{width:100%;height:100%;overflow:hidden}
@@ -19,8 +18,6 @@
   </head>
   <body>
     <div id="root"></div>
-    <!-- Dev mode uses module, production build uses legacy non-module script -->
-    <script type="module" src="./src/main.tsx"></script>
-    <script nomodule src="./app-legacy.js"></script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
