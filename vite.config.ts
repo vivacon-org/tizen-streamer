@@ -4,7 +4,7 @@ import legacy from "@vitejs/plugin-legacy";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 
-// Tizen TV 2021 optimized config - NO ES modules for file:// compatibility
+// Tizen TV 2021 optimized config
 export default defineConfig(({ mode }) => ({
   base: './',
   server: {
@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
-    // Legacy plugin outputs non-module scripts that work with file://
+    // Legacy plugin for file:// protocol compatibility on Tizen
     legacy({
       targets: ['chrome 61', 'safari 10'],
       additionalLegacyPolyfills: ['regenerator-runtime/runtime'],
@@ -28,7 +28,6 @@ export default defineConfig(({ mode }) => ({
     },
   },
   build: {
-    target: 'es2015',
     cssTarget: 'chrome61',
     cssCodeSplit: false,
     minify: 'terser',
@@ -47,18 +46,12 @@ export default defineConfig(({ mode }) => ({
     },
     rollupOptions: {
       output: {
-        // Output directly to dist/ not dist/assets/
-        entryFileNames: 'app.js',
-        chunkFileNames: 'app.js',
-        assetFileNames: '[name][extname]',
         manualChunks: undefined,
         inlineDynamicImports: true,
       },
     },
     chunkSizeWarningLimit: 500,
     sourcemap: false,
-    // Ensure assets go to root
-    assetsDir: '',
   },
   optimizeDeps: {
     include: ['react', 'react-dom', 'react-router-dom'],
