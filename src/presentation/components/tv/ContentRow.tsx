@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback, useEffect, memo } from 'react';
+import { useRef, useState, useCallback, useEffect, memo, forwardRef, useImperativeHandle } from 'react';
 import { Movie } from '@/domain/entities';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { MovieCard } from './MovieCard';
@@ -10,6 +10,14 @@ interface ContentRowProps {
   onMovieSelect?: (movie: Movie) => void;
   onTrailerPlay?: (movie: Movie) => void;
   onTitleClick?: () => void;
+  isFocused?: boolean;
+  focusedIndex?: number;
+  onFocusChange?: (index: number) => void;
+}
+
+export interface ContentRowHandle {
+  scrollToIndex: (index: number) => void;
+  getMaxIndex: () => number;
 }
 
 // Throttle function for scroll events
@@ -24,21 +32,37 @@ function throttle<T extends (...args: any[]) => void>(fn: T, wait: number): T {
   }) as T;
 }
 
-export const ContentRow = memo(function ContentRow({ 
+export const ContentRow = memo(forwardRef<ContentRowHandle, ContentRowProps>(function ContentRow({ 
   title, 
   movies, 
   onMovieSelect,
   onTrailerPlay,
   onTitleClick,
-}: ContentRowProps) {
+  isFocused = false,
+  focusedIndex = 0,
+  onFocusChange,
+}, ref) {
   const rowRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
-  const [focusedIndex, setFocusedIndex] = useState(-1);
+  const [internalFocusIndex, setInternalFocusIndex] = useState(0);
   const [visibleRange, setVisibleRange] = useState({ start: 0, end: 8 });
   const focusTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Throttled scroll check - runs max every 100ms
+  const currentFocusIndex = isFocused ? focusedIndex : internalFocusIndex;
+
+  // Expose methods to parent
+  useImperativeHandle(ref, () => ({
+    scrollToIndex: (index: number) => {
+      if (!rowRef.current) return;
+      const cardWidth = 280;
+      const scrollPosition = index * cardWidth - rowRef.current.clientWidth / 2 + cardWidth / 2;
+      rowRef.current.scrollTo({ left: Math.max(0, scrollPosition), behavior: 'smooth' });
+    },
+    getMaxIndex: () => movies.length - 1,
+  }), [movies.length]);
+
+  // Throttled scroll check
   const checkScroll = useCallback(
     throttle(() => {
       if (!rowRef.current) return;
@@ -46,8 +70,7 @@ export const ContentRow = memo(function ContentRow({
       setCanScrollLeft(scrollLeft > 10);
       setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 10);
       
-      // Calculate visible range for virtualization
-      const cardWidth = 280; // Larger card width
+      const cardWidth = 280;
       const startIndex = Math.max(0, Math.floor(scrollLeft / cardWidth) - 2);
       const endIndex = Math.min(movies.length, Math.ceil((scrollLeft + clientWidth) / cardWidth) + 2);
       setVisibleRange({ start: startIndex, end: endIndex });
@@ -64,6 +87,15 @@ export const ContentRow = memo(function ContentRow({
     }
   }, [checkScroll]);
 
+  // Auto-scroll to focused item when row is focused
+  useEffect(() => {
+    if (isFocused && rowRef.current) {
+      const cardWidth = 280;
+      const scrollPosition = focusedIndex * cardWidth - rowRef.current.clientWidth / 2 + cardWidth / 2;
+      rowRef.current.scrollTo({ left: Math.max(0, scrollPosition), behavior: 'smooth' });
+    }
+  }, [isFocused, focusedIndex]);
+
   // Clean up timer on unmount
   useEffect(() => {
     return () => {
@@ -79,10 +111,8 @@ export const ContentRow = memo(function ContentRow({
     const scrollAmount = clientWidth * 0.75;
     
     if (direction === 'right' && scrollLeft + clientWidth >= scrollWidth - 50) {
-      // At end, loop to start
       rowRef.current.scrollTo({ left: 0, behavior: 'smooth' });
     } else if (direction === 'left' && scrollLeft <= 50) {
-      // At start, loop to end
       rowRef.current.scrollTo({ left: scrollWidth, behavior: 'smooth' });
     } else {
       rowRef.current.scrollBy({ 
@@ -93,34 +123,30 @@ export const ContentRow = memo(function ContentRow({
   }, []);
 
   const handleFocus = useCallback((index: number, movie: Movie) => {
-    setFocusedIndex(index);
+    setInternalFocusIndex(index);
+    onFocusChange?.(index);
     onMovieSelect?.(movie);
     
-    // Clear previous timer
     if (focusTimerRef.current) {
       clearTimeout(focusTimerRef.current);
     }
     
-    // Auto-play trailer after carousel delay (configurable, default 5 sec)
     focusTimerRef.current = setTimeout(() => {
       onTrailerPlay?.(movie);
     }, config.ui.carouselAutoRotateDelay);
-  }, [onMovieSelect, onTrailerPlay]);
+  }, [onMovieSelect, onTrailerPlay, onFocusChange]);
 
   const handleBlur = useCallback(() => {
-    setFocusedIndex(-1);
-    // Clear timer when focus lost
     if (focusTimerRef.current) {
       clearTimeout(focusTimerRef.current);
       focusTimerRef.current = null;
     }
   }, []);
 
-  // Don't render empty rows
   if (!movies?.length) return null;
 
   return (
-    <div className="content-row-container">
+    <div className={`content-row-container ${isFocused ? 'ring-2 ring-primary/50 rounded-lg' : ''}`}>
       {onTitleClick ? (
         <button 
           onClick={onTitleClick}
@@ -133,7 +159,6 @@ export const ContentRow = memo(function ContentRow({
         <h2 className="content-row-title">{title}</h2>
       )}
       
-      {/* Scroll Buttons - simplified */}
       {canScrollLeft && (
         <button
           onClick={() => scroll('left')}
@@ -153,14 +178,11 @@ export const ContentRow = memo(function ContentRow({
         </button>
       )}
 
-      {/* Movies Row - virtualized rendering */}
       <div ref={rowRef} className="content-row-scroll">
         {movies.map((movie, index) => {
-          // Only render cards in/near viewport
           const isInViewport = index >= visibleRange.start && index <= visibleRange.end;
           
           if (!isInViewport) {
-            // Placeholder for out-of-viewport items
             return <div key={movie._id} className="movie-card-placeholder" />;
           }
           
@@ -168,7 +190,7 @@ export const ContentRow = memo(function ContentRow({
             <MovieCard
               key={movie._id}
               movie={movie}
-              isFocused={focusedIndex === index}
+              isFocused={isFocused && currentFocusIndex === index}
               onFocus={() => handleFocus(index, movie)}
               onBlur={handleBlur}
               onSelect={() => onMovieSelect?.(movie)}
@@ -179,4 +201,4 @@ export const ContentRow = memo(function ContentRow({
       </div>
     </div>
   );
-});
+}));

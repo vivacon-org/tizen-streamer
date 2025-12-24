@@ -5,3 +5,4 @@ export * from './useGoBack';
 export * from './useFavorites';
 export * from './useWatchHistory';
 export * from './useVoiceSearch';
+export * from './useTVFocus';

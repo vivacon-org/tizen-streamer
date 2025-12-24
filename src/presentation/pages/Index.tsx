@@ -17,15 +17,28 @@ const SearchModal = lazy(() =>
   import('@/presentation/components/tv/SearchModal').then(m => ({ default: m.SearchModal }))
 );
 
-// Memoized header to prevent re-renders
+// Memoized header with focus support
 const Header = memo(function Header({ 
   onSearch, 
-  onNavigate 
+  onNavigate,
+  isFocused,
+  focusedIndex,
 }: { 
   onSearch: () => void; 
   onNavigate: (path: string) => void;
+  isFocused?: boolean;
+  focusedIndex?: number;
 }) {
   const { t } = useTranslation();
+  const navItems = [
+    { key: 'home', label: t('nav.home'), action: () => {}, icon: null },
+    { key: 'explore', label: t('nav.explore'), action: () => onNavigate('/categories'), icon: Grid3X3 },
+    { key: 'search', label: t('nav.advancedSearch'), action: () => onNavigate('/search'), icon: Filter },
+    { key: 'quickSearch', label: '', action: onSearch, icon: Search },
+    { key: 'favorites', label: '', action: () => onNavigate('/favorites'), icon: Heart },
+    { key: 'history', label: '', action: () => onNavigate('/history'), icon: Clock },
+    { key: 'settings', label: '', action: () => onNavigate('/settings'), icon: Settings },
+  ];
   
   return (
     <header className="fixed top-0 left-0 right-0 z-50 px-12 py-6 bg-gradient-to-b from-background via-background/80 to-transparent">
@@ -35,49 +48,26 @@ const Header = memo(function Header({
           <span className="text-3xl font-bold gradient-text">StreamTV</span>
         </div>
         <nav className="flex items-center gap-8">
-          <button className="text-xl font-medium hover:text-primary transition-colors tv-focusable">
-            {t('nav.home')}
-          </button>
-          <button 
-            onClick={() => onNavigate('/categories')}
-            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2 tv-focusable"
-          >
-            <Grid3X3 className="w-6 h-6" />
-            {t('nav.explore')}
-          </button>
-          <button 
-            onClick={() => onNavigate('/search')}
-            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2 tv-focusable"
-          >
-            <Filter className="w-6 h-6" />
-            {t('nav.advancedSearch')}
-          </button>
-          <button 
-            onClick={onSearch}
-            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2 tv-focusable"
-          >
-            <Search className="w-6 h-6" />
-          </button>
-          <button 
-            onClick={() => onNavigate('/favorites')}
-            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2 tv-focusable"
-            title={t('favorites.title')}
-          >
-            <Heart className="w-6 h-6" />
-          </button>
-          <button 
-            onClick={() => onNavigate('/history')}
-            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2 tv-focusable"
-            title={t('history.title')}
-          >
-            <Clock className="w-6 h-6" />
-          </button>
-          <button 
-            onClick={() => onNavigate('/settings')}
-            className="text-xl text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2 tv-focusable"
-          >
-            <Settings className="w-6 h-6" />
-          </button>
+          {navItems.map((item, idx) => {
+            const Icon = item.icon;
+            const isItemFocused = isFocused && focusedIndex === idx;
+            return (
+              <button 
+                key={item.key}
+                onClick={item.action}
+                className={`text-xl transition-colors flex items-center gap-2 px-3 py-2 rounded-lg ${
+                  isItemFocused 
+                    ? 'bg-primary text-primary-foreground ring-2 ring-primary' 
+                    : idx === 0 
+                      ? 'font-medium hover:text-primary' 
+                      : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {Icon && <Icon className="w-6 h-6" />}
+                {item.label}
+              </button>
+            );
+          })}
         </nav>
       </div>
     </header>
@@ -112,6 +102,14 @@ const Index = () => {
   const [showExitDialog, setShowExitDialog] = useState(false);
   const [autoPlayTrailer, setAutoPlayTrailer] = useState(false);
   const focusTimerRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // TV Navigation state
+  const [focusArea, setFocusArea] = useState<'header' | 'hero' | 'content'>('content');
+  const [headerFocusIndex, setHeaderFocusIndex] = useState(0);
+  const [contentRowIndex, setContentRowIndex] = useState(0);
+  const [contentColIndex, setContentColIndex] = useState(0);
+  const rowRefs = useRef<Map<number, any>>(new Map());
+  const headerNavCount = 7; // Number of header nav items
 
   // Use config for cache times
   const queryOptions = { 
@@ -323,17 +321,58 @@ const Index = () => {
     setShowExitDialog(false);
   }, []);
 
+  // Get visible content rows for navigation
+  const visibleRows = useMemo(() => {
+    return enabledCategories.filter(cat => {
+      if (cat.type === 'history') return continueWatching.length > 0;
+      const info = categoryDataMap[cat.key as keyof typeof categoryDataMap];
+      return info?.data?.length > 0;
+    });
+  }, [enabledCategories, categoryDataMap, continueWatching]);
+
   useRemoteNavigation({
     onBack: handleBackOnHome,
     onColorKey: (color) => color === 'red' && setShowSearch(true),
+    onNavigate: (dir) => {
+      if (focusArea === 'header') {
+        if (dir === 'left') setHeaderFocusIndex(Math.max(0, headerFocusIndex - 1));
+        if (dir === 'right') setHeaderFocusIndex(Math.min(headerNavCount - 1, headerFocusIndex + 1));
+        if (dir === 'down') setFocusArea('content');
+      } else if (focusArea === 'content') {
+        if (dir === 'up') {
+          if (contentRowIndex === 0) {
+            setFocusArea('header');
+          } else {
+            setContentRowIndex(Math.max(0, contentRowIndex - 1));
+          }
+        }
+        if (dir === 'down') setContentRowIndex(Math.min(visibleRows.length - 1, contentRowIndex + 1));
+        if (dir === 'left') setContentColIndex(Math.max(0, contentColIndex - 1));
+        if (dir === 'right') setContentColIndex(contentColIndex + 1);
+      }
+    },
+    onSelect: () => {
+      if (focusArea === 'header') {
+        // Trigger header nav action
+        const actions = [() => {}, () => navigate('/categories'), () => navigate('/search'), 
+                         () => setShowSearch(true), () => navigate('/favorites'), 
+                         () => navigate('/history'), () => navigate('/settings')];
+        actions[headerFocusIndex]?.();
+      }
+      // Content selection handled by MovieCard click
+    },
   });
 
-  // Apply low performance mode class
   const containerClass = settings.lowPerformanceMode ? 'min-h-screen bg-background low-perf' : 'min-h-screen bg-background';
 
   return (
     <div className={containerClass}>
-      <Header onSearch={handleSearch} onNavigate={handleNavigate} />
+      <Header 
+        onSearch={handleSearch} 
+        onNavigate={handleNavigate}
+        isFocused={focusArea === 'header'}
+        focusedIndex={headerFocusIndex}
+      />
       
       <HeroSection 
         movie={heroMovie} 
@@ -342,23 +381,19 @@ const Index = () => {
         muted={settings.autoPlayMuted}
       />
 
-      {/* Content Rows - Based on user settings */}
       <main className="-mt-20 relative z-10 pb-24 space-y-2">
-        {enabledCategories.map((cat) => {
-          // Special handling for continue watching
+        {visibleRows.map((cat, rowIdx) => {
           if (cat.type === 'history') {
-            return continueWatching.length > 0 ? (
+            return (
               <ContinueWatchingRow 
                 key={cat.key}
                 items={continueWatching}
                 onRemove={removeFromHistory}
               />
-            ) : null;
+            );
           }
 
           const categoryInfo = categoryDataMap[cat.key as keyof typeof categoryDataMap];
-          if (!categoryInfo?.data?.length) return null;
-
           return (
             <ContentRow 
               key={cat.key}
@@ -367,6 +402,9 @@ const Index = () => {
               onMovieSelect={handleMovieSelect}
               onTrailerPlay={handleTrailerPlay}
               onTitleClick={() => navigate(categoryInfo.path)}
+              isFocused={focusArea === 'content' && contentRowIndex === rowIdx}
+              focusedIndex={contentColIndex}
+              onFocusChange={setContentColIndex}
             />
           );
         })}
