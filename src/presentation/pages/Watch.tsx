@@ -271,59 +271,110 @@ export default function Watch() {
     }
   }, [duration, useIframe]);
 
-  // Remote navigation with long-press support for TV
+  // Player focus states: 'video' | 'topbar' | 'episodes'
+  const [focusArea, setFocusArea] = useState<'video' | 'topbar' | 'episodes'>('video');
+  const [topbarFocusIndex, setTopbarFocusIndex] = useState(0);
+  const [episodeFocusIndex, setEpisodeFocusIndex] = useState(currentEp);
+  
+  // Top bar focusable items: back, server selector, episode list, fullscreen
+  const topbarItems = ['back', 'server', 'episodes', 'fullscreen'] as const;
+
+  // Remote navigation with full TV support
   useRemoteNavigation({
     onBack: () => {
       if (showEpisodeList) {
         setShowEpisodeList(false);
+        setFocusArea('video');
+      } else if (focusArea !== 'video') {
+        setFocusArea('video');
+        setShowControls(false);
       } else {
         navigate(`/movie/${slug}`);
       }
     },
-    // OK button = toggle play/pause
+    // OK button = context-sensitive action
     onSelect: () => {
+      setShowControls(true);
+      
+      if (focusArea === 'topbar') {
+        // Handle top bar actions
+        const item = topbarItems[topbarFocusIndex];
+        if (item === 'back') navigate(`/movie/${slug}`);
+        else if (item === 'episodes') setShowEpisodeList(prev => !prev);
+        else if (item === 'fullscreen') toggleFullscreen();
+        // Server selector needs special handling - click event
+        return;
+      }
+      
+      if (focusArea === 'episodes' && showEpisodeList) {
+        // Select episode
+        changeEpisode(episodeFocusIndex);
+        setShowEpisodeList(false);
+        setFocusArea('video');
+        return;
+      }
+      
+      // Default: toggle play/pause
       if (!useIframe) {
         togglePlay();
-        setShowControls(true);
       }
     },
     onNavigate: (dir) => {
       setShowControls(true);
-      // Down arrow = show controls/progress bar
-      if (dir === 'down') {
-        if (!showControls) {
-          setShowControls(true);
+      
+      // Episode list navigation
+      if (showEpisodeList && focusArea === 'episodes') {
+        const cols = 5;
+        const total = serverEpisodes.length;
+        let newIndex = episodeFocusIndex;
+        
+        if (dir === 'up') newIndex = Math.max(0, episodeFocusIndex - cols);
+        if (dir === 'down') newIndex = Math.min(total - 1, episodeFocusIndex + cols);
+        if (dir === 'left') newIndex = Math.max(0, episodeFocusIndex - 1);
+        if (dir === 'right') newIndex = Math.min(total - 1, episodeFocusIndex + 1);
+        
+        setEpisodeFocusIndex(newIndex);
+        return;
+      }
+      
+      // Top bar navigation
+      if (focusArea === 'topbar') {
+        if (dir === 'left') {
+          setTopbarFocusIndex(Math.max(0, topbarFocusIndex - 1));
+        } else if (dir === 'right') {
+          setTopbarFocusIndex(Math.min(topbarItems.length - 1, topbarFocusIndex + 1));
+        } else if (dir === 'down') {
+          setFocusArea('video');
         }
         return;
       }
-      // Up arrow = toggle episode list
-      if (dir === 'up') {
-        setShowEpisodeList(prev => !prev);
-        return;
-      }
-      // Left/Right = seek (only when not in episode list)
-      if (dir === 'right') {
-        if (showEpisodeList) return;
-        seek(10);
-      }
-      if (dir === 'left') {
-        if (showEpisodeList) {
-          setShowEpisodeList(false);
-          return;
+      
+      // Video area navigation
+      if (focusArea === 'video') {
+        if (dir === 'up') {
+          setFocusArea('topbar');
+          setTopbarFocusIndex(0);
+        } else if (dir === 'down') {
+          // Show controls if hidden
+          if (!showControls) {
+            setShowControls(true);
+          }
+        } else if (dir === 'left') {
+          if (!showEpisodeList) seek(-10);
+        } else if (dir === 'right') {
+          if (!showEpisodeList) seek(10);
         }
-        seek(-10);
+        return;
       }
     },
     onLongPress: (dir, isHolding) => {
-      if (!videoRef.current || useIframe || showEpisodeList) return;
+      if (!videoRef.current || useIframe || showEpisodeList || focusArea !== 'video') return;
       setShowControls(true);
       if (isHolding) {
-        // Fast seek: 5 seconds per tick while holding
         const seekAmount = dir === 'right' ? 5 : -5;
         videoRef.current.currentTime = Math.max(0, Math.min(duration, videoRef.current.currentTime + seekAmount));
       }
     },
-    // Media keys from TV remote
     onPlayPause: () => {
       if (!useIframe) togglePlay();
     },
@@ -335,11 +386,12 @@ export default function Watch() {
     },
     onRewind: () => seek(-30),
     onFastForward: () => seek(30),
-    // Color keys
     onColorKey: (color) => {
       setShowControls(true);
       if (color === 'blue') {
         setShowEpisodeList(prev => !prev);
+        setFocusArea(showEpisodeList ? 'video' : 'episodes');
+        setEpisodeFocusIndex(currentEp);
       }
       if (color === 'red' && currentEp > 0) {
         changeEpisode(currentEp - 1);
@@ -352,6 +404,11 @@ export default function Watch() {
       }
     },
   });
+  
+  // Sync episode focus when episode changes
+  useEffect(() => {
+    setEpisodeFocusIndex(currentEp);
+  }, [currentEp]);
 
   const toggleFullscreen = useCallback(() => {
     if (!containerRef.current) return;
@@ -438,7 +495,11 @@ export default function Watch() {
           <div className="flex items-center gap-4">
             <button 
               onClick={() => navigate(`/movie/${slug}`)} 
-              className="p-2 hover:bg-white/10 rounded-full transition-colors"
+              className={`p-2 rounded-full transition-colors ${
+                focusArea === 'topbar' && topbarFocusIndex === 0 
+                  ? 'bg-primary text-primary-foreground ring-2 ring-primary' 
+                  : 'hover:bg-white/10'
+              }`}
             >
               <ArrowLeft className="w-6 h-6" />
             </button>
@@ -455,7 +516,11 @@ export default function Watch() {
                   setCurrentEp(0);
                   setIsLoading(true);
                 }}
-                className="bg-secondary/80 pl-4 pr-8 py-2 rounded-lg text-sm cursor-pointer appearance-none bg-no-repeat bg-right"
+                className={`bg-secondary/80 pl-4 pr-8 py-2 rounded-lg text-sm cursor-pointer appearance-none bg-no-repeat bg-right transition-all ${
+                  focusArea === 'topbar' && topbarFocusIndex === 1 
+                    ? 'ring-2 ring-primary' 
+                    : ''
+                }`}
                 style={{
                   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`,
                   backgroundPosition: 'right 8px center',
@@ -467,14 +532,26 @@ export default function Watch() {
               </select>
             )}
             <button 
-              onClick={() => setShowEpisodeList(!showEpisodeList)}
-              className="p-2 hover:bg-white/10 rounded-full transition-colors"
+              onClick={() => {
+                setShowEpisodeList(!showEpisodeList);
+                setFocusArea(showEpisodeList ? 'video' : 'episodes');
+                setEpisodeFocusIndex(currentEp);
+              }}
+              className={`p-2 rounded-full transition-colors ${
+                focusArea === 'topbar' && topbarFocusIndex === 2 
+                  ? 'bg-primary text-primary-foreground ring-2 ring-primary' 
+                  : 'hover:bg-white/10'
+              }`}
             >
               <List className="w-6 h-6" />
             </button>
             <button 
               onClick={toggleFullscreen} 
-              className="p-2 hover:bg-white/10 rounded-full transition-colors"
+              className={`p-2 rounded-full transition-colors ${
+                focusArea === 'topbar' && topbarFocusIndex === 3 
+                  ? 'bg-primary text-primary-foreground ring-2 ring-primary' 
+                  : 'hover:bg-white/10'
+              }`}
             >
               {isFullscreen ? <Minimize className="w-6 h-6" /> : <Maximize className="w-6 h-6" />}
             </button>
@@ -633,11 +710,14 @@ export default function Watch() {
                   onClick={() => {
                     changeEpisode(idx);
                     setShowEpisodeList(false);
+                    setFocusArea('video');
                   }}
-                  className={`py-2 rounded text-sm font-medium transition-colors ${
+                  className={`py-2 rounded text-sm font-medium transition-all ${
                     idx === currentEp 
                       ? 'bg-primary text-primary-foreground' 
-                      : 'bg-secondary/50 hover:bg-secondary'
+                      : focusArea === 'episodes' && idx === episodeFocusIndex
+                        ? 'bg-secondary ring-2 ring-primary'
+                        : 'bg-secondary/50 hover:bg-secondary'
                   }`}
                 >
                   {idx + 1}
