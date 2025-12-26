@@ -22,13 +22,21 @@ const TIZEN_KEY_CODES: Record<string, number> = {
 };
 
 // Tizen-specific keys to register
-const TIZEN_MEDIA_KEYS = [
+// Note: Arrow keys and Enter are usually registered by default, but we register them explicitly
+const TIZEN_KEYS_TO_REGISTER = [
+  // Navigation keys (may already be registered but explicit is safer)
+  'ArrowUp',
+  'ArrowDown', 
+  'ArrowLeft',
+  'ArrowRight',
+  // Media keys
   'MediaPlay',
   'MediaPause',
   'MediaPlayPause',
   'MediaStop',
   'MediaRewind',
   'MediaFastForward',
+  // Color keys
   'ColorF0Red',
   'ColorF1Green',
   'ColorF2Yellow',
@@ -45,8 +53,10 @@ export class TizenPlatform implements IPlatform {
   initialize(): void {
     if (!this.isAvailable()) return;
     
-    // Register media keys
-    this.registerKeys(TIZEN_MEDIA_KEYS);
+    console.log('[Tizen] Initializing platform...');
+    // Register all remote control keys
+    this.registerKeys(TIZEN_KEYS_TO_REGISTER);
+    console.log('[Tizen] Keys registered:', TIZEN_KEYS_TO_REGISTER);
   }
 
   registerKeys(keys: string[]): void {

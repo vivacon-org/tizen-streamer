@@ -84,12 +84,33 @@
   }
 
   .hero-title {
-    @apply text-5xl font-bold mb-3 text-white;
+    @apply text-5xl font-bold mb-3;
+    color: hsl(var(--foreground));
     text-shadow: 0 2px 8px rgba(0,0,0,0.5);
   }
 
   .hero-subtitle {
-    @apply text-lg text-white/70 mb-4;
+    @apply text-lg mb-4;
+    color: hsl(var(--foreground) / 0.7);
+  }
+
+  .hero-meta {
+    @apply flex flex-wrap items-center gap-3 mb-5;
+  }
+
+  .hero-year {
+    @apply text-base font-medium;
+    color: hsl(var(--foreground) / 0.8);
+  }
+
+  .hero-episode {
+    @apply text-sm px-2 py-1 rounded bg-secondary;
+    color: hsl(var(--secondary-foreground));
+  }
+
+  .hero-category {
+    @apply text-sm px-2 py-1 rounded bg-muted;
+    color: hsl(var(--muted-foreground));
   }
 
   .hero-actions {
@@ -219,6 +240,18 @@
   .movie-card-optimized:focus .movie-card-info,
   .movie-card-optimized.focused .movie-card-info {
     opacity: 1;
+  }
+
+  .movie-card-placeholder {
+    @apply flex-shrink-0 rounded-lg bg-muted;
+    width: 180px;
+    height: 270px;
+  }
+
+  .movie-card-placeholder-large {
+    @apply flex-shrink-0 rounded-lg bg-muted;
+    width: 240px;
+    height: 360px;
   }
 
   .movie-title {
