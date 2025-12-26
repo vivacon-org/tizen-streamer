@@ -48,61 +48,68 @@ export function useRemoteNavigation(options: RemoteNavigationOptions) {
     const keyCode = event.keyCode;
     const key = event.key;
     
-    // Back button handling - Escape key or TV remote back button (not Backspace on web)
-    // Backspace should only be used for text editing, not navigation
-    if (key === 'Escape') {
-      event.preventDefault();
-      optionsRef.current.onBack?.();
-      return;
+    // Debug logging for Tizen
+    if (platform.name === 'Tizen') {
+      console.log(`[Remote] keyCode: ${keyCode}, key: ${key}`);
     }
     
-    // TV platform back button (Tizen uses keyCode 10009)
-    if (keyCode === platform.getKeyCode(StandardKeys.BACK) && platform.name !== 'Web') {
+    // Back button handling - Escape key or TV remote back button (not Backspace on web)
+    // Backspace should only be used for text editing, not navigation
+    if (key === 'Escape' || keyCode === platform.getKeyCode(StandardKeys.BACK)) {
       event.preventDefault();
       optionsRef.current.onBack?.();
       return;
     }
 
-    // Navigation with long-press support for left/right
-    if (keyCode === platform.getKeyCode(StandardKeys.UP) || key === 'ArrowUp') {
+    // Navigation - check both key string and keyCode for cross-platform support
+    const isUp = key === 'ArrowUp' || keyCode === 38 || keyCode === platform.getKeyCode(StandardKeys.UP);
+    const isDown = key === 'ArrowDown' || keyCode === 40 || keyCode === platform.getKeyCode(StandardKeys.DOWN);
+    const isLeft = key === 'ArrowLeft' || keyCode === 37 || keyCode === platform.getKeyCode(StandardKeys.LEFT);
+    const isRight = key === 'ArrowRight' || keyCode === 39 || keyCode === platform.getKeyCode(StandardKeys.RIGHT);
+    const isEnter = key === 'Enter' || keyCode === 13 || keyCode === platform.getKeyCode(StandardKeys.ENTER);
+
+    if (isUp) {
+      event.preventDefault();
       optionsRef.current.onNavigate?.('up');
     }
-    if (keyCode === platform.getKeyCode(StandardKeys.DOWN) || key === 'ArrowDown') {
+    if (isDown) {
+      event.preventDefault();
       optionsRef.current.onNavigate?.('down');
     }
     
     // Left - with long press detection
-    if (keyCode === platform.getKeyCode(StandardKeys.LEFT) || key === 'ArrowLeft') {
+    if (isLeft) {
+      event.preventDefault();
       if (holdingKeyRef.current !== 'left') {
         holdingKeyRef.current = 'left';
         startLongPress('left');
-        // Single press seek
+        // Single press
         if (!isLongPressRef.current) {
           optionsRef.current.onNavigate?.('left');
         }
       } else if (isLongPressRef.current) {
-        // Holding - continuous seek callback already running via interval
         optionsRef.current.onLongPress?.('left', true);
       }
     }
     
     // Right - with long press detection  
-    if (keyCode === platform.getKeyCode(StandardKeys.RIGHT) || key === 'ArrowRight') {
+    if (isRight) {
+      event.preventDefault();
       if (holdingKeyRef.current !== 'right') {
         holdingKeyRef.current = 'right';
         startLongPress('right');
-        // Single press seek
+        // Single press
         if (!isLongPressRef.current) {
           optionsRef.current.onNavigate?.('right');
         }
       } else if (isLongPressRef.current) {
-        // Holding - trigger continuous seek
         optionsRef.current.onLongPress?.('right', true);
       }
     }
 
     // Select/Enter
-    if (keyCode === platform.getKeyCode(StandardKeys.ENTER) || key === 'Enter') {
+    if (isEnter) {
+      event.preventDefault();
       optionsRef.current.onSelect?.();
     }
 
@@ -147,11 +154,14 @@ export function useRemoteNavigation(options: RemoteNavigationOptions) {
     const keyCode = event.keyCode;
     const key = event.key;
 
-    if ((keyCode === platform.getKeyCode(StandardKeys.LEFT) || key === 'ArrowLeft') && holdingKeyRef.current === 'left') {
+    const isLeft = key === 'ArrowLeft' || keyCode === 37 || keyCode === platform.getKeyCode(StandardKeys.LEFT);
+    const isRight = key === 'ArrowRight' || keyCode === 39 || keyCode === platform.getKeyCode(StandardKeys.RIGHT);
+
+    if (isLeft && holdingKeyRef.current === 'left') {
       stopLongPress('left');
       holdingKeyRef.current = null;
     }
-    if ((keyCode === platform.getKeyCode(StandardKeys.RIGHT) || key === 'ArrowRight') && holdingKeyRef.current === 'right') {
+    if (isRight && holdingKeyRef.current === 'right') {
       stopLongPress('right');
       holdingKeyRef.current = null;
     }
