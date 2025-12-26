@@ -1,7 +1,7 @@
 // Enhanced Movie Detail Page with engaging poster/trailer area
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { useState, useCallback, memo } from 'react';
+import { useState, useCallback, memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMovieRepository } from '@/presentation/context/ProviderContext';
 import { 
@@ -198,8 +198,86 @@ export default function MovieDetail() {
     enabled: !!slug,
   });
 
+  // TV Navigation state
+  type FocusArea = 'back' | 'actions' | 'episodes';
+  const [focusArea, setFocusArea] = useState<FocusArea>('actions');
+  const [actionIndex, setActionIndex] = useState(0);
+  const [episodeIndex, setEpisodeIndex] = useState(0);
+
+  // Calculate action buttons available
+  const actionButtons = useMemo(() => {
+    const buttons: { id: string; action: () => void }[] = [];
+    if (canContinue && historyItem) {
+      buttons.push({ 
+        id: 'continue', 
+        action: () => {
+          const serverIdx = historyItem.serverIndex ?? 0;
+          const epIdx = data?.episodes[serverIdx]?.server_data.findIndex(e => e.slug === historyItem.episodeSlug) ?? 0;
+          const resumeTime = historyItem.progress ? Math.floor(historyItem.progress) : 0;
+          navigate(`/watch/${slug}?ep=${Math.max(0, epIdx)}&server=${serverIdx}&t=${resumeTime}`);
+        }
+      });
+    }
+    buttons.push({ 
+      id: 'watch', 
+      action: () => {
+        if (data?.movie) addToHistory(data.movie);
+        navigate(`/watch/${slug}`);
+      }
+    });
+    buttons.push({ 
+      id: 'favorite', 
+      action: async () => {
+        if (!data?.movie) return;
+        const added = await toggleFavorite({
+          _id: data.movie._id,
+          slug: data.movie.slug,
+          name: data.movie.name,
+          origin_name: data.movie.origin_name,
+          poster_url: data.movie.poster_url,
+          thumb_url: data.movie.thumb_url,
+          year: data.movie.year,
+          quality: data.movie.quality,
+          episode_current: data.movie.episode_current,
+        });
+        toast.success(added ? t('favorites.added') : t('favorites.removed'));
+      }
+    });
+    return buttons;
+  }, [canContinue, historyItem, data, slug, navigate, addToHistory, toggleFavorite, t]);
+
+  // Episode count for navigation
+  const episodeCount = data?.episodes?.[0]?.server_data?.length ?? 0;
+
   useRemoteNavigation({
     onBack: () => navigate('/'),
+    onNavigate: (dir) => {
+      if (dir === 'up') {
+        if (focusArea === 'actions') setFocusArea('back');
+        else if (focusArea === 'episodes') setFocusArea('actions');
+      }
+      if (dir === 'down') {
+        if (focusArea === 'back') setFocusArea('actions');
+        else if (focusArea === 'actions' && episodeCount > 0) setFocusArea('episodes');
+      }
+      if (dir === 'left') {
+        if (focusArea === 'actions') setActionIndex(Math.max(0, actionIndex - 1));
+        if (focusArea === 'episodes') setEpisodeIndex(Math.max(0, episodeIndex - 1));
+      }
+      if (dir === 'right') {
+        if (focusArea === 'actions') setActionIndex(Math.min(actionButtons.length - 1, actionIndex + 1));
+        if (focusArea === 'episodes') setEpisodeIndex(Math.min(episodeCount - 1, episodeIndex + 1));
+      }
+    },
+    onSelect: () => {
+      if (focusArea === 'back') {
+        navigate('/');
+      } else if (focusArea === 'actions') {
+        actionButtons[actionIndex]?.action();
+      } else if (focusArea === 'episodes' && data?.episodes?.[0]) {
+        navigate(`/watch/${slug}?ep=${episodeIndex}&server=0`);
+      }
+    },
   });
 
   const handlePlayTrailer = useCallback(() => {
@@ -251,7 +329,7 @@ export default function MovieDetail() {
         <div className="flex items-center justify-between mb-8">
           <button
             onClick={() => navigate('/')}
-            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
+            className={`detail-back-btn ${focusArea === 'back' ? 'focused' : ''}`}
           >
             <ArrowLeft className="w-6 h-6" />
             {t('detail.back')}
@@ -259,7 +337,7 @@ export default function MovieDetail() {
           {showTrailer && (
             <button
               onClick={() => setIsMuted(!isMuted)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary hover:bg-secondary/80 transition-colors"
             >
               {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
               {isMuted ? t('detail.unmute') : t('detail.mute')}
@@ -267,20 +345,20 @@ export default function MovieDetail() {
           )}
         </div>
 
-        <div className="flex gap-12">
+        <div className="detail-content-grid">
           {/* Engaging Poster Section */}
-          <PosterSection
-            posterUrl={repository.getImageUrl(movie.poster_url)}
-            movieName={movie.name}
-            trailerUrl={movie.trailer_url}
-            showTrailer={showTrailer}
-            onPlayTrailer={handlePlayTrailer}
-            onStopTrailer={handleStopTrailer}
-            embedUrl={embedUrl}
-            t={t}
-          />
-
-          {/* Info */}
+          <div className="detail-poster-section">
+            <PosterSection
+              posterUrl={repository.getImageUrl(movie.poster_url)}
+              movieName={movie.name}
+              trailerUrl={movie.trailer_url}
+              showTrailer={showTrailer}
+              onPlayTrailer={handlePlayTrailer}
+              onStopTrailer={handleStopTrailer}
+              embedUrl={embedUrl}
+              t={t}
+            />
+          </div>
           <div className="flex-1 max-w-4xl">
             <h1 className="text-tv-4xl font-bold mb-2">{getMovieName(movie)}</h1>
             <p className="text-tv-xl text-muted-foreground mb-6">{getSecondaryName(movie)}</p>
@@ -393,19 +471,13 @@ export default function MovieDetail() {
               {/* Continue Watching Button - only shows if we have progress */}
               {canContinue && historyItem && (
                 <button
-                  onClick={() => {
-                    // Find episode index for the saved episode
-                    const serverIdx = historyItem.serverIndex ?? 0;
-                    const epIdx = episodes[serverIdx]?.server_data.findIndex(e => e.slug === historyItem.episodeSlug) ?? 0;
-                    // Pass resume timestamp
-                    const resumeTime = historyItem.progress ? Math.floor(historyItem.progress) : 0;
-                    navigate(`/watch/${slug}?ep=${Math.max(0, epIdx)}&server=${serverIdx}&t=${resumeTime}`);
-                  }}
-                  className="btn-tv-primary flex items-center gap-3 text-xl px-10 py-5 relative overflow-hidden"
+                  onClick={() => actionButtons.find(b => b.id === 'continue')?.action()}
+                  className={`btn-tv-primary flex items-center gap-3 text-xl px-10 py-5 relative overflow-hidden
+                             ${focusArea === 'actions' && actionIndex === 0 ? 'ring-4 ring-primary scale-105' : ''}`}
                 >
                   {/* Progress bar background */}
                   <div 
-                    className="absolute inset-0 bg-white/20" 
+                    className="absolute inset-0 bg-foreground/20" 
                     style={{ width: `${progressPercent}%` }}
                   />
                   <div className="relative flex items-center gap-3">
@@ -423,14 +495,12 @@ export default function MovieDetail() {
               
               {/* Watch from start button */}
               <button
-                onClick={() => {
-                  addToHistory(movie);
-                  navigate(`/watch/${slug}`);
-                }}
+                onClick={() => actionButtons.find(b => b.id === 'watch')?.action()}
                 className={`flex items-center gap-3 text-xl px-10 py-5 rounded-xl transition-all
                            ${canContinue 
                              ? 'bg-secondary hover:bg-secondary/80' 
-                             : 'btn-tv-primary'}`}
+                             : 'btn-tv-primary'}
+                           ${focusArea === 'actions' && actionIndex === (canContinue ? 1 : 0) ? 'ring-4 ring-primary scale-105' : ''}`}
               >
                 <Play className="w-7 h-7" fill="currentColor" />
                 {canContinue ? t('detail.watchFromStart') : t('detail.watchNow')}
@@ -438,24 +508,12 @@ export default function MovieDetail() {
               
               {/* Favorite button */}
               <button
-                onClick={async () => {
-                  const added = await toggleFavorite({
-                    _id: movie._id,
-                    slug: movie.slug,
-                    name: movie.name,
-                    origin_name: movie.origin_name,
-                    poster_url: movie.poster_url,
-                    thumb_url: movie.thumb_url,
-                    year: movie.year,
-                    quality: movie.quality,
-                    episode_current: movie.episode_current,
-                  });
-                  toast.success(added ? t('favorites.added') : t('favorites.removed'));
-                }}
+                onClick={() => actionButtons.find(b => b.id === 'favorite')?.action()}
                 className={`flex items-center gap-3 text-xl px-6 py-5 rounded-xl border-2 transition-all
                            ${isFavorite(movie.slug) 
-                             ? 'bg-red-500/20 border-red-500 text-red-400 hover:bg-red-500/30' 
-                             : 'bg-secondary border-transparent hover:border-primary hover:text-primary'}`}
+                             ? 'bg-destructive/20 border-destructive text-destructive hover:bg-destructive/30' 
+                             : 'bg-secondary border-transparent hover:border-primary hover:text-primary'}
+                           ${focusArea === 'actions' && actionIndex === (canContinue ? 2 : 1) ? 'ring-4 ring-primary scale-105' : ''}`}
               >
                 <Heart 
                   className="w-7 h-7" 
@@ -467,7 +525,7 @@ export default function MovieDetail() {
 
             {/* Episodes */}
             {episodes.length > 0 && (
-              <div>
+              <div className={focusArea === 'episodes' ? 'ring-2 ring-primary/30 rounded-lg p-2 -m-2' : ''}>
                 <h3 className="text-tv-lg font-semibold mb-4">
                   {t('detail.episodeList')} ({episodes[0].server_data.length} {t('detail.episodes')})
                 </h3>
@@ -483,9 +541,11 @@ export default function MovieDetail() {
                         <button
                           key={ep.slug}
                           onClick={() => navigate(`/watch/${slug}?ep=${idx}&server=${serverIdx}`)}
-                          className="px-4 py-2 rounded-lg bg-secondary hover:bg-primary 
-                                     hover:text-primary-foreground transition-colors
-                                     focus:outline-none focus:ring-2 focus:ring-primary"
+                          className={`px-4 py-2 rounded-lg transition-colors
+                                     focus:outline-none focus:ring-2 focus:ring-primary
+                                     ${focusArea === 'episodes' && serverIdx === 0 && idx === episodeIndex 
+                                       ? 'bg-primary text-primary-foreground ring-2 ring-primary scale-110' 
+                                       : 'bg-secondary hover:bg-primary hover:text-primary-foreground'}`}
                         >
                           {getEpisodeName(ep.name)}
                         </button>

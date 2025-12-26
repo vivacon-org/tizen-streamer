@@ -340,6 +340,62 @@
   .btn-tv-secondary:focus {
     transform: scale(1.05);
   }
+
+
+  /* ========== QUALITY BADGE ========== */
+  .quality-badge {
+    @apply px-2 py-1 text-sm font-bold rounded bg-amber-500;
+    color: hsl(220 20% 4%);
+  }
+
+  .category-badge {
+    @apply px-3 py-1 text-sm rounded-lg bg-muted;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* ========== MOVIE DETAIL ========== */
+  .detail-container {
+    @apply min-h-screen;
+    background: hsl(var(--background));
+  }
+
+  .detail-back-btn {
+    @apply flex items-center gap-2 px-4 py-2 rounded-lg transition-all;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .detail-back-btn:hover,
+  .detail-back-btn:focus,
+  .detail-back-btn.focused {
+    color: hsl(var(--foreground));
+    background: hsl(var(--secondary));
+    outline: none;
+  }
+
+  .detail-content-grid {
+    @apply flex gap-12;
+  }
+
+  .detail-poster-section {
+    @apply flex-shrink-0 ml-12;
+  }
+
+  /* ========== TV GUTTER/SAFE AREA ========== */
+  .px-tv-gutter {
+    @apply px-12;
+  }
+
+  .py-tv-safe {
+    @apply py-8;
+  }
+
+  /* ========== TV TEXT SIZES ========== */
+  .text-tv-base { @apply text-base; }
+  .text-tv-lg { @apply text-lg; }
+  .text-tv-xl { @apply text-xl; }
+  .text-tv-2xl { @apply text-2xl; }
+  .text-tv-3xl { @apply text-3xl; }
+  .text-tv-4xl { @apply text-4xl; }
 }
 
 @keyframes spin {
