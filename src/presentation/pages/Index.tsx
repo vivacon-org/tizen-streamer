@@ -366,7 +366,7 @@ const Index = () => {
   const containerClass = settings.lowPerformanceMode ? 'bg-background low-perf' : 'bg-background';
 
   return (
-    <div className={`${containerClass}`} style={{ minHeight: '100vh', overflowY: 'auto' }}>
+    <div className={containerClass} style={{ minHeight: '200vh' }}>
       <Header 
         onSearch={handleSearch} 
         onNavigate={handleNavigate}
