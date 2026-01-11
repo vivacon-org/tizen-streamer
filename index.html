@@ -9,7 +9,8 @@
     <meta name="description" content="Movie Streaming App for Smart TV" />
     <style>
       *{margin:0;padding:0;box-sizing:border-box}
-      html,body,#root{width:100%;height:100%;overflow:hidden}
+      html,body{width:100%;min-height:100%;overflow-x:hidden}
+      #root{width:100%;min-height:100%}
       body{background:#080a0f;color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
       #root:empty{display:flex;align-items:center;justify-content:center;height:100vh}
       #root:empty::after{content:'';width:48px;height:48px;border:4px solid #333;border-top-color:#e53935;border-radius:50%;animation:spin 1s linear infinite}
