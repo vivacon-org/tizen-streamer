@@ -87,9 +87,15 @@ export const ContentRow = memo(forwardRef<ContentRowHandle, ContentRowProps>(fun
     }
   }, [checkScroll]);
 
-  // Auto-scroll to focused item when row is focused
+  // Auto-scroll to focused item only on TV (when using remote navigation)
   useEffect(() => {
-    if (isFocused && rowRef.current) {
+    // Only auto-scroll on TV platform, not on web with mouse
+    const isTVPlatform = typeof window !== 'undefined' && 
+      (window.matchMedia('(pointer: coarse)').matches || 
+       navigator.userAgent.includes('Tizen') ||
+       navigator.userAgent.includes('WebOS'));
+    
+    if (isFocused && isTVPlatform && rowRef.current) {
       const cardWidth = 280;
       const scrollPosition = focusedIndex * cardWidth - rowRef.current.clientWidth / 2 + cardWidth / 2;
       rowRef.current.scrollTo({ left: Math.max(0, scrollPosition), behavior: 'smooth' });
