@@ -31,15 +31,13 @@
 
   * {
     border-color: hsl(var(--border));
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
   }
 
   html {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     overflow-x: hidden;
     overflow-y: auto;
+    scroll-behavior: smooth;
   }
 
   body {
@@ -48,11 +46,19 @@
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
     overflow-y: auto;
+    min-height: 100vh;
   }
 
-  /* No scrollbars */
-  ::-webkit-scrollbar { display: none; }
-  * { scrollbar-width: none; }
+  /* TV specific styles */
+  @media (pointer: coarse) {
+    * {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar { display: none; }
+    * { scrollbar-width: none; }
+  }
 }
 
 @layer components {
