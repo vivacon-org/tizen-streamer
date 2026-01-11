@@ -74,12 +74,12 @@ const Header = memo(function Header({
   );
 });
 
-// Memoized footer
+// Memoized footer - NOT fixed, just normal footer
 const Footer = memo(function Footer() {
   const { t } = useTranslation();
   
   return (
-    <footer className="fixed bottom-0 left-0 right-0 px-12 py-5 bg-gradient-to-t from-background to-transparent">
+    <footer className="px-12 py-8 bg-background border-t border-border">
       <div className="flex justify-center gap-10 text-base text-muted-foreground">
         <span>◀▶ {t('footer.navigate')}</span>
         <span>⏎ {t('footer.select')}</span>
@@ -366,7 +366,7 @@ const Index = () => {
   const containerClass = settings.lowPerformanceMode ? 'bg-background low-perf' : 'bg-background';
 
   return (
-    <div className={containerClass} style={{ minHeight: '200vh' }}>
+    <div className={containerClass}>
       <Header 
         onSearch={handleSearch} 
         onNavigate={handleNavigate}
@@ -381,7 +381,7 @@ const Index = () => {
         muted={settings.autoPlayMuted}
       />
 
-      <main className="-mt-20 relative z-10 pb-24 space-y-2">
+      <main className="-mt-20 relative z-10 pb-8 space-y-2">
         {visibleRows.map((cat, rowIdx) => {
           if (cat.type === 'history') {
             return (
